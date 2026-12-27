@@ -1,6 +1,6 @@
-## Alpha 0.16.0 · Reports aus dem Chat
+## Alpha 0.17.0 · Reports aus dem Chat
 
-Die App lädt auf Wunsch Battle Reports aus `reports/`, die aus dem Projekt-Chat eingetragen werden. [Funktionsweise, Format, Eintragen](docs/CHAT_FEED.md).
+Die App lädt auf Wunsch verschlüsselte Battle Reports aus `reports/`, die aus dem Projekt-Chat eingetragen werden. [Funktionsweise, Format, Eintragen](docs/CHAT_FEED.md).
 
 ## Alpha 0.15.1 · stabile Farming-Auswahl
 
@@ -12,7 +12,7 @@ Ein-Klick-Reportimport, geprüfte History vor/nach Report, getrennte Strategie/M
 
 # Tower Analytics · Alpha 0.14.0
 
-Single-file, mobile-first Account Intelligence for The Tower. `index.html` is the deployable app, with no build step. Existing data stays in IndexedDB `tower-analytics-alpha`, version 2. No Supabase, login or data upload is introduced. The optional chat feed only reads static files from `reports/`.
+Single-file, mobile-first Account Intelligence for The Tower. `index.html` is the deployable app, with no build step. Existing data stays in IndexedDB `tower-analytics-alpha`, version 2. No Supabase, login or data upload is introduced. The optional chat feed only reads encrypted static files from `reports/`.
 
 - Battle Reports: actual dates, real durations, day/night shares, 100-report batch limit, per-profile transactional duplicate prevention, including concurrent imports.
 - History images: real browser OCR, light-text preprocessing, two recognition passes, visual tournament/Dissonance proposals and editable per-row review. Ambiguity never approves itself.

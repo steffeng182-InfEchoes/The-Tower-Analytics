@@ -1,6 +1,10 @@
 {
  "format": "tower-analytics-feed",
- "schemaVersion": 1,
+ "schemaVersion": 2,
+ "publicKey": {
+  "x": "RPidhybfXKXzBU5a3LauioYx2EGoefvShM7gTJtdoDU",
+  "y": "gVKTjt0bh2D-NvB1W8FpfvAR66GEzv84__WzmBlzvVk"
+ },
  "files": [
   "2026-12.json"
  ]
