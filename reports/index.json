@@ -1,0 +1,7 @@
+{
+ "format": "tower-analytics-feed",
+ "schemaVersion": 1,
+ "files": [
+  "2026-12.json"
+ ]
+}
