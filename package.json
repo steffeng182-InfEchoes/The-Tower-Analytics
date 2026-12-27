@@ -1,12 +1,13 @@
 {
   "name": "the-tower-analytics",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "",
   "scripts": {
     "test": "TZ=Europe/Berlin node --test tests/*.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "test:ocr": "node tests/ocr.cjs",
     "test:ocr-browser": "node tests/ocr-browser.cjs",
+    "add-report": "node scripts/add-report.cjs",
     "test:account": "node --test tests/account/*.test.cjs",
     "test:account-browser": "node tests/account/browser.cjs"
   },

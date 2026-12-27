@@ -1,5 +1,9 @@
 name: Critical data paths
-on: [push, pull_request]
+# Neue Reports prüft scripts/add-report.cjs vor dem Eintragen; reine Datenänderungen brauchen keinen OCR-/Browserlauf.
+on:
+  push:
+    paths-ignore: ['reports/**']
+  pull_request:
 concurrency:
   group: account-checks-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
