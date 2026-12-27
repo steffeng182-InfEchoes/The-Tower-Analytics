@@ -23,7 +23,7 @@ Open **Actions → Tower database health** for logs, result and manual reruns. E
 
 This is **best effort**, not a guarantee against Free-project pausing. Supabase currently assesses low user database activity over7 days; occasional API activity can help, but a paid plan is the documented way to avoid automatic inactivity pausing altogether. No paid upgrade was made. If Supabase pauses the project, use **Resume project** in the Tower project's dashboard; this workflow does not auto-resume it.
 
-GitHub scheduled jobs can be delayed or dropped under load. Public repositories may have schedules automatically disabled after60 days without repository activity; re-enable the workflow in Actions if necessary. No dummy database writes or automatic empty commits are used.
+GitHub scheduled jobs can be delayed or dropped under load. Public repositories may have schedules automatically disabled after60 days without repository activity; GitHub sends a warning email about a week before. To keep it running, open that email's link and confirm, or make any normal commit; if it was already disabled, choose **Enable workflow** in Actions. No dummy database writes or automatic empty commits are used.
 
 Official rules checked2026-10-29:
 
