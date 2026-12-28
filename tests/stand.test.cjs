@@ -23,15 +23,15 @@ test('the account tab shows dated values, marks old and calculated ones, and swi
  box.querySelector('[data-stand="loadouts"]').click();assert.match(box.textContent,/Cards \(2\)/);assert.equal(box.querySelectorAll('.pill').length,2);assert.equal(box.querySelector('a').href,'https://example.test/x');
  a.d.querySelector('#bottomnav [data-tab="dashboard"]').click();openAccount(a);assert.equal(a.d.querySelector('[data-stand="loadouts"]').getAttribute('aria-pressed'),'true');
  assert.equal(a.errors.length,0);}finally{a.w.close();}});
-test('an update refreshes the open tab without discarding typed input or opened sections',async()=>{let stand=publish({account:account()});const a=boot({fetch:server(()=>feed(stand)())});try{
- await waitFor(()=>a.w.eval('state.stand?.documents.length&&!feedBusy'));openAccount(a);a.d.querySelector('#entry-name').value='halb getippt';
+test('an update refreshes the open tab without closing opened sections',async()=>{let stand=publish({account:account()});const a=boot({fetch:server(()=>feed(stand)())});try{
+ await waitFor(()=>a.w.eval('state.stand?.documents.length&&!feedBusy'));openAccount(a);
  const labs=()=>a.d.querySelector('[data-stand-section="account/Labs"]');labs().open=true;await waitFor(()=>a.w.eval('state.standOpen?.["account/Labs"]'));
  const next=account();next.sections[0].rows[0].value='99 T';stand=publish({account:next});await a.w.eval('syncFeed()');
- assert.match(a.d.querySelector('#chat-stand').textContent,/99 T/);assert.equal(a.d.querySelector('#entry-name').value,'halb getippt');assert.equal(labs().open,true);
+ assert.match(a.d.querySelector('#chat-stand').textContent,/99 T/);assert.equal(labs().open,true);
  }finally{a.w.close();}});
 test('offline shows the cached copy; a missing file neither breaks reports nor adds an empty area',async()=>{const stand=publish({account:account()});
  const a=boot({fetch:async()=>{throw Error('offline');},cache:JSON.stringify(stand)});try{await waitFor(()=>a.w.eval('state.stand?.error'));openAccount(a);assert.match(a.d.querySelector('#chat-stand').textContent,/12,5 T/);assert.match(a.d.querySelector('#chat-stand').textContent,/zuletzt geladene Fassung/);}finally{a.w.close();}
- const b=boot({fetch:server(feed(null))});try{await waitFor(()=>b.w.eval('state.feed&&!feedBusy'));assert.equal(b.w.eval('state.feed.error'),undefined);openAccount(b);assert.equal(b.d.querySelectorAll('.stand-row').length,0);assert.ok(b.d.querySelector('#account-entry'));}finally{b.w.close();}});
+ const b=boot({fetch:server(feed(null))});try{await waitFor(()=>b.w.eval('state.feed&&!feedBusy'));assert.equal(b.w.eval('state.feed.error'),undefined);openAccount(b);assert.equal(b.d.querySelectorAll('.stand-row').length,0);}finally{b.w.close();}});
 test('without the matching key, or on another profile, nothing is shown',async()=>{const stand=publish({account:account()});
  const a=boot({fetch:server(feed(stand)),secret:initFeed(path.join(root,'other'))});try{await waitFor(()=>a.w.eval('state.stand?.error'));openAccount(a);assert.doesNotMatch(a.d.querySelector('#view').textContent,/Testwert/);}finally{a.w.close();}
  const b=boot({fetch:server(feed(stand))});try{await waitFor(()=>b.w.eval('state.stand?.documents.length'));b.w.eval("PLAYER='someone-else'");openAccount(b);assert.equal(b.d.querySelector('#chat-stand').textContent,'');}finally{b.w.close();}});
@@ -50,7 +50,7 @@ test('the Dissonance table takes better reports over, shows echo and warns about
  await waitFor(()=>a.w.eval('state.stand?.documents.length&&!feedBusy'));
  assert.equal(a.w.eval('dissoBoost("attack",5000)'),5);assert.equal(a.w.eval('dissoBoost("utility",9000)'),3);assert.ok(Math.abs(a.w.eval('dissoBoost("defense",1000)')-1.2393)<.001);
  openAccount(a);const stand=()=>a.d.querySelector('#chat-stand'),rows=()=>[...stand().querySelectorAll('.disso tbody tr')].map(r=>r.textContent);
- assert.match(rows()[0],/^T10~x1,82W2000/);assert.match(rows()[1],/^T9x5,10W5000/);assert.match(stand().textContent,/Turnier zählt nur das Echo aller Tiers: Attack x1,02/);
+ assert.match(rows()[0],/^T10~x1,82W2000/);assert.match(rows()[1],/^T9x5,10W5000/);assert.match(stand().textContent,/Turnier \(nur Echo, gerechnet\): Attack x1,02/);
  await addRuns(a,[run('a1',report(10,3000),{mode:'dissonance',dissonanceType:'attack'}),run('a2',report(10,4000),{mode:'standard'})]);
  assert.match(rows()[0],/^T10~x2,66W3000/);
  const area=stand().querySelector('#disso-area');area.value='defense';area.onchange();assert.match(stand().textContent,/zuerst Attack und UW dran/);
@@ -67,8 +67,8 @@ test('the dashboard shows the next dated plans and compares farm runs by their p
  const a=boot({fetch:server(feed(publish({plaene:plan})))});try{await waitFor(()=>a.w.eval('state.stand?.documents.length&&!feedBusy'));
  const next=()=>a.d.querySelector('#chat-today').textContent;assert.match(next(),/Bald.*Vorschlag/);assert.doesNotMatch(next(),/Gestern|Regel/);
  a.w.eval('state.compareDays=0');await addRuns(a,[run('b1',report(9,1000),{mode:'standard',strategy:'overnight-afk'}),run('b2',report(9,1000,{coins:'200,00B',enemies:200000,day:2}),{mode:'standard',strategy:'overnight-afk'}),run('b3',report(8,1000),{mode:'dissonance',dissonanceType:'attack',strategy:'day'})]);
- const text=a.d.querySelector('#run-compare').textContent;assert.match(text,/T9 · Nacht-AFK/);assert.doesNotMatch(text,/T8/);assert.match(text,/Coins\/h \+100 % gegenüber dem Run davor\. Davon Coins pro Gegner ±0 %, Gegner pro Wave \+100 %, Waves pro Stunde ±0 %/);assert.match(text,/150 Gegner pro Wave/);
- a.d.querySelector('#open-plan').click();assert.match(a.d.querySelector('#chat-stand h1').textContent,/Pläne/);assert.match(a.d.querySelector('#chat-stand').textContent,/vorbei/);}finally{a.w.close();}});
+ const text=a.d.querySelector('#run-compare').textContent;assert.match(text,/T9 · Nacht-AFK/);assert.doesNotMatch(text,/T8/);assert.match(text,/Coins\/h \+100 % gegenüber dem Run davor\. Davon Coins pro Gegner ±0 %, Gegner pro Wave \+100 %, Waves pro Stunde ±0 %/);assert.match(text,/bei Start jetzt bis etwa \d\d:\d\d · 150 Gegner\/Wave/);
+ a.d.querySelector('[data-doc="plan"]').click();assert.match(a.d.querySelector('#chat-stand h1').textContent,/Pläne/);assert.match(a.d.querySelector('#chat-stand').textContent,/vorbei/);}finally{a.w.close();}});
 test('publish-stand rejects broken plan dates and Dissonance tables',()=>{
  const tier=dissonance.tiers[0],bad=[{...dissonance,tiers:[]},{...dissonance,tiers:[tier,tier]},{...dissonance,tiers:[{...tier,attack:{wave:5000}}]},{...dissonance,tiers:[{tier:9,attack:never}]},account({sections:[{title:'X',asOf:today,rows:[{name:'A',value:'1',on:'morgen'}]}]})];
  for(const doc of bad)assert.throws(()=>publish({x:doc}),/nichts geschrieben/);});

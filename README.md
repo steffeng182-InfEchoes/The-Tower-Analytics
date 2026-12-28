@@ -1,3 +1,7 @@
+## Alpha 0.20.0 · Aufgeräumt für den Alltag
+
+Vier Bereiche statt sechs: Heute (nächste Termine, Umrüsten, Run-Rechner, Farm-Vergleich mit voraussichtlichem Ende), Stand (Inhalte aus dem Projekt-Chat), Runs (kompakte Liste mit Filtern) und Mehr (Abruf, Sicherung, selbst eintragen). Report-Text, History-Abgleich und eigene Werte liegen jetzt unter Mehr. Entfernt: ChatGPT-Verknüpfung und -Export, Diagnose, Workshop-OCR, Wissenskatalog-Ansicht und die alten Account-Analysen. Datenbank und gespeicherte Daten sind unverändert. Eine Sicherung enthält jetzt auch die eigenen Werte; ältere Sicherungen lassen sich weiter einspielen.
+
 ## Alpha 0.19.0 · Pläne, Dissonance-Übersicht und Run-Vergleich
 
 Dashboard: nächste Termine aus dem Projekt-Chat und Farm-Runs je Tier im Vergleich (Coins/h, Cells/h, Coins pro Gegner, auch bei gleicher Gegnerdichte). Account-Tab: Pläne, Recherchen, Dissonance-Boosts je Tier mit Run-Rechner, Umrüstliste zwischen Loadouts und eine Liste veralteter Werte. [Funktionsweise und Format](docs/CHAT_STAND.md).
@@ -25,8 +29,8 @@ Single-file, mobile-first Account Intelligence for The Tower. `index.html` is th
 - Battle Reports: actual dates, real durations, day/night shares, 100-report batch limit, per-profile transactional duplicate prevention, including concurrent imports.
 - History images: real browser OCR, light-text preprocessing, two recognition passes, visual tournament/Dissonance proposals and editable per-row review. Ambiguity never approves itself.
 - Account: six catalogued systems plus free structured entries for bots/guardian/enhancements/others; append-only history with evidence types, optional system metadata and effective dates.
-- Knowledge: 711 version-pinned community reference records, source links, limits, bonuses and uncertainty labels. No inverse inference of Workshop levels.
-- Analysis: weighted comparable farming groups, day/night comparisons, dated progression, historical account context and narrowly scoped upgrade checks.
+- Knowledge: 711 version-pinned community reference records for suggestions and level limits. No inverse inference of Workshop levels.
+- Analysis: farm runs per tier and strategy, split into coins per enemy, enemies per wave and waves per hour.
 
 ## Verification
 
