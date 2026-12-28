@@ -42,6 +42,15 @@ test('levels are read from the wording of the account document',()=>{
  assert.equal(M.readLevel(l({read:'rend'}),a('gesperrt')),0);assert.equal(M.readLevel(l(),{sections:[]}),null);
 });
 
+test('a finished dissonance run is projected to the next tier, levers count from there',()=>{
+ const full={...base,tier:10,wave:M.FULL,next:11,shares:{P:.1,C:.9,W:0}},go=(set,b=full)=>M.evaluate(model(),set,{levels,bases:{attack:b,ultimate:b}}).result;
+ const none=go({});for(const k of ['attack','ultimate']){assert.ok(none[k].now<M.FULL-500);assert.equal(none[k].tier,11);assert.ok(Math.abs(none[k].high-none[k].low)<1e-6);}
+ const damage=go({lab:10});assert.ok(Math.abs(damage.attack.high-damage.attack.now)<1e-6);assert.ok(damage.ultimate.high>damage.ultimate.now+20);
+ const survive=go({regen:10});assert.ok(survive.attack.low>survive.attack.now&&survive.ultimate.low>survive.ultimate.now);
+ assert.ok(Math.abs(go({rend:100}).attack.high-none.attack.now)<1e-6);assert.ok(go({rend:100}).ultimate.high>none.ultimate.now);
+ const open=go({},{...full,wave:3000,next:undefined});assert.ok(Math.abs(open.attack.now-3000)<1&&open.attack.tier===undefined);
+});
+
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'scen-')),reportsDir=path.join(root,'reports'),dir=path.join(root,'stand'),SECRET=initFeed(reportsDir),json=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const scenarioDoc=m=>({title:'Szenarien',kind:'scenario',updatedAt:today,sections:[{title:'Info',text:'x'}],model:m});
 test('publishing rejects broken levers and scenarios',()=>{
@@ -60,6 +69,8 @@ test('the scenario area ranks, opens, changes and stores scenarios',async()=>{
   w.eval(`state.runs=[{id:'n',tier:8,wave:6000,realSeconds:36000,coinsEarned:'1000000000000',cellsEarned:'60000',detectedMode:'standard',modeEvidence:'manual-confirmed',runType:'overnight-afk',playedAt:'2026-01-02T06:00:00Z',stats:[{section:'Enemies Destroyed By',label:'Chain Lightning',integer:'900'}]}];render()`);
   assert.match(box().textContent,/Heute 6 K \(letzte Nacht auf T8\)/);assert.equal(box().querySelector('[data-goal="tournament"]'),null);
   const titles=[...box().querySelectorAll('.scen-item b')].map(b=>b.textContent);assert.equal(titles[0],'Überleben');assert.doesNotMatch(box().textContent,/Schon fertig/);assert.equal(box().querySelector('.scen-item b b'),null);
+  w.eval(`state.runs=state.runs.concat({id:'x',tier:10,wave:5003,realSeconds:30000,coinsEarned:'1',cellsEarned:'1',detectedMode:'dissonance',dissonanceType:'attack',modeEvidence:'manual-confirmed',playedAt:'2026-01-01T12:00:00Z',stats:[]});render()`);
+  click('[data-goal="attack"]');assert.match(box().textContent,/T11 ab ~W\d+00 \(gerechnet\)\. Der T10-Run wurde bei W5003 beendet/);click('[data-goal="cells"]');
   click('[data-scenario="b"]');assert.match(box().textContent,/100 Stones \(noch ~1 Wo\. sparen\)/);assert.equal(box().querySelector('[data-save]'),null);
   choose('[data-lever="regen"]','20');assert.match(box().textContent,/300 Stones/);choose('#lever-add','lab');assert.match(box().textContent,/16 Tage in 2 Labs/);
   w.prompt=()=>'Mein Plan <i>';click('[data-save]');const own=()=>[...box().querySelectorAll('[data-scenario^="own-"]')];assert.equal(own().length,1);assert.match(own()[0].textContent,/Mein Plan <i>/);

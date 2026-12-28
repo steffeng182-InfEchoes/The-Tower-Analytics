@@ -1,6 +1,6 @@
-# Szenarien (Alpha 0.21.0)
+# Szenarien (Alpha 0.22.0)
 
-Der Bereich „Szenarien“ rechnet hoch, wie sich Labs, Stones, Coins oder ein anderes Tier auf Cells/h, Coins/h, Turnier, Defense- und Utility-Dissonance auswirken. Es ist eine Hochrechnung mit Spannen, keine Vorhersage.
+Der Bereich „Szenarien“ rechnet hoch, wie sich Labs, Stones, Coins oder ein anderes Tier auf Cells/h, Coins/h, Turnier und alle vier Dissonance-Arten auswirken. Es ist eine Hochrechnung mit Spannen, keine Vorhersage.
 
 ## Woher die Werte kommen
 
@@ -8,7 +8,7 @@ Der Bereich „Szenarien“ rechnet hoch, wie sich Labs, Stones, Coins oder ein 
 | --- | --- |
 | Heutige Level, Stones, Lab-Speed | Dokument `account` im [verschlüsselten Stand](CHAT_STAND.md) |
 | Hebel, Kosten, Szenarien | Dokument `szenarien` (`kind: "scenario"`), ebenfalls verschlüsselt |
-| Vergleichswerte | letzte bis zu drei Nächte auf dem aktuellen Tier, letztes Turnier, letzter Defense- und Utility-Run |
+| Vergleichswerte | letzte bis zu drei Nächte auf dem aktuellen Tier, letztes Turnier, letzter Run je Dissonance-Art |
 | Eigene Szenarien | nur auf dem Gerät, `localStorage` `tower-scenarios` |
 
 Im Repo steht nur die allgemeine Rechnung (`scenarios/model.js`) und die Ansicht (`scenarios/view.js`). Neue Szenarien brauchen keine Codeänderung.
@@ -21,6 +21,9 @@ Ein Run endet, wo gilt: `Angriff(Wave) × (HP(Wave) ÷ Schaden)^β = Überleben`
 - **Schaden:** Projektile, Chain Lightning und Death Wave, gewichtet nach Kills im Report. Projektile zählen in der oberen Spanne bis vierfach, weil zähe Gegner stärker an ihnen hängen, als die Kill-Zahl zeigt.
 - **Überleben:** Mischung aus Wall-Regeneration und HP-Vorrat.
 - **β** (wie viel Schaden zum Überleben beiträgt) ist je Run-Art eine Spanne: Farm klein, Turnier unsicher, Utility groß. In Defense zählt nur Schaden.
+- **Attack-Dissonance:** Der Tower macht keinen Schaden, Orbs töten. Es zählt nur Überleben, Schaden und Rend Armor wirken nicht.
+- **UW-Dissonance:** Ultimate Weapons sind aus. Es zählt vor allem Überleben, dazu Projektile gegen zähe Gegner (Rend für 50, 300 und 1.500 Treffer).
+- **Nächstes Tier:** Ein bei W5000 beendeter Run wird mit den Tier-Faktoren auf das nächste Tier umgerechnet. Er hatte noch Reserven, der Wert ist daher eine Untergrenze. Rückrechnung an sechs Tier-Wechseln: fünf innerhalb von etwa 350 Waves, einer rund 800 Waves zu niedrig.
 - **Coins/h und Cells/h** wachsen mit einer Potenz der Wave, dazu direkte Boni.
 - **Workshop-Level** zählen in Utility voll, im Turnier teilweise, im Farm nicht, weil die Werte dort früh am Maximum sind.
 - **Rend Armor** wirkt nur auf Projektile. Der Faktor ist der Mittelwert über die Treffer auf einen Gegner, gerechnet für 15, 50 und 300 Treffer.
@@ -29,7 +32,7 @@ Jede unsichere Zahl hat einen unteren, mittleren und oberen Wert. Die Anzeige is
 
 ## Grenzen
 
-Nicht modelliert sind Perks, Loadout-Wechsel (außer als eigener Hebel), Attack- und UW-Dissonance, Tiers unter 7 und über 12 sowie Gegner mit Sonderregeln (z. B. Vampire).
+Nicht modelliert sind Perks, Loadout-Wechsel (außer als eigener Hebel), Tiers unter 7 und über 12 sowie Gegner mit Sonderregeln (z. B. Vampire).
 
 ## Format von `model`
 
