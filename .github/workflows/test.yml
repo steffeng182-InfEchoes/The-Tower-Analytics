@@ -1,8 +1,8 @@
 name: Critical data paths
-# Neue Reports prüft scripts/add-report.cjs vor dem Eintragen; reine Datenänderungen brauchen keinen OCR-/Browserlauf.
+# Neue Reports und Stände prüfen die Skripte vor dem Eintragen; reine Datenänderungen brauchen keinen OCR-/Browserlauf.
 on:
   push:
-    paths-ignore: ['reports/**']
+    paths-ignore: ['reports/**', 'stand/**']
   pull_request:
 concurrency:
   group: account-checks-${{ github.event.pull_request.head.ref || github.ref_name }}

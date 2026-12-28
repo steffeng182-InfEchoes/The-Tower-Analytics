@@ -59,4 +59,4 @@ if(require.main===module){
   console.log(result.added.length+' neu, '+result.duplicates.length+' schon vorhanden');
  }catch(e){console.error(e.message);process.exitCode=1;}
 }
-module.exports={addReports,initFeed};
+module.exports={addReports,initFeed,seal,readJSON,writeJSON,HEAD};
