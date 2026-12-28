@@ -1,6 +1,6 @@
 {
   "name": "the-tower-analytics",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "",
   "scripts": {
     "test": "TZ=Europe/Berlin node --test tests/*.test.cjs",
@@ -8,6 +8,7 @@
     "test:ocr": "node tests/ocr.cjs",
     "test:ocr-browser": "node tests/ocr-browser.cjs",
     "add-report": "node scripts/add-report.cjs",
+    "publish-stand": "node scripts/publish-stand.cjs",
     "test:account": "node --test tests/account/*.test.cjs",
     "test:account-browser": "node tests/account/browser.cjs"
   },
