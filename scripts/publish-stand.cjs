@@ -1,4 +1,4 @@
-// Veröffentlicht Stände aus dem Projekt-Chat (Account, Loadouts, Pläne, Dissonance, Recherchen) verschlüsselt in stand/index.json.
+// Veröffentlicht Stände aus dem Projekt-Chat (Account, Loadouts, Pläne, Dissonance, Recherchen, Szenarien) verschlüsselt in stand/index.json.
 // node scripts/publish-stand.cjs account=/pfad/account.json loadouts=/pfad/loadouts.json
 // Die Kennung vor dem = ist öffentlich sichtbar, also neutral wählen. Eine vorhandene Kennung wird ersetzt, andere bleiben stehen.
 // Die Klartext-Quellen gehören nie ins Repo. Format: docs/CHAT_STAND.md. --remove <kennung> entfernt einen Eintrag.
@@ -29,12 +29,31 @@ function check(id,doc){
   }
   if(!s.rows?.length&&!s.cards?.length&&!text(s.text))fail('„'+s.title+'“ ist leer.');
  }
+ if(doc.kind==='scenario'||doc.model!==undefined)checkModel(doc.model,fail);
  if(doc.tiers===undefined)return;
  // Dissonance: je Tier und Typ die beste Wave (0 = nie gespielt), optional der im Spiel angezeigte Boost.
  if(!Array.isArray(doc.tiers)||!doc.tiers.length||new Set(doc.tiers.map(t=>t?.tier)).size!==doc.tiers.length)fail('tiers ist leer oder enthält ein Tier doppelt.');
  for(const t of doc.tiers){
   if(!Number.isInteger(t.tier)||t.tier<1)fail('Ungültiges Tier.');
   for(const area of AREAS){const c=t[area];if(!Number.isInteger(c?.wave)||c.wave<0||c.value!==undefined&&!(c.value>=1)||c.asOf!==undefined&&!day(c.asOf)||(c.wave||c.value)&&!c.asOf)fail('T'+t.tier+' '+area+' braucht Wave und Datum.');}
+ }
+}
+// Szenarien: Hebel mit Kosten und Wirkung, dazu Szenarien aus Hebel und Ziel-Level. Beschreibung: docs/SCENARIOS.md
+function checkModel(model,fail){
+ const table=t=>Array.isArray(t)&&t.length>0&&t.every((p,i)=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&(!i||p[0]>t[i-1][0]));
+ if(!Array.isArray(model?.levers)||!model.levers.length||!Array.isArray(model.scenarios)||!(model.speed>0))fail('model braucht speed, levers und scenarios.');
+ const ids=new Set();
+ for(const l of model.levers){
+  if(!/^[a-z][a-z0-9-]*$/.test(l?.id||'')||ids.has(l.id))fail('Hebel ohne Kennung oder doppelt: „'+l?.id+'“.');ids.add(l.id);
+  if(!text(l.name)||!['Labs','Stones','Coins','Spielweise'].includes(l.group)||!['belegt','gerechnet','angenommen'].includes(l.basis)||!Number.isFinite(l.max)||!Number.isFinite(l.goal))fail('Hebel „'+l.id+'“ ist unvollständig.');
+  if(l.kind===undefined&&!(Array.isArray(l.row)&&l.row.length===2&&l.row.every(text)))fail('Hebel „'+l.id+'“ braucht row für das heutige Level.');
+  for(const cost of ['days','coins','stones'])if(l[cost]!==undefined&&!table(l[cost]))fail('Hebel „'+l.id+'“ hat eine ungültige Tabelle „'+cost+'“.');
+  for(const e of l.effects||[])if(!Array.isArray(e.on)||!e.on.length||!(e.add||e.factor||e.skip||e.rend||table(e.curve)))fail('Hebel „'+l.id+'“ hat eine ungültige Wirkung.');
+ }
+ const seen=new Set();
+ for(const s of model.scenarios){
+  if(!text(s?.id)||seen.has(s.id)||!text(s.title)||!s.set||!Object.keys(s.set).length)fail('Szenario unvollständig oder doppelt: „'+(s?.title||s?.id)+'“.');seen.add(s.id);
+  for(const [id,level] of Object.entries(s.set))if(!ids.has(id)||!Number.isFinite(level))fail('Szenario „'+s.title+'“ nennt den unbekannten Hebel „'+id+'“.');
  }
 }
 function publishStand(documents,{dir=path.join(ROOT,'stand'),reportsDir=path.join(ROOT,'reports'),remove=[]}={}){

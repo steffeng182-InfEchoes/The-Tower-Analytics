@@ -1,3 +1,7 @@
+## Alpha 0.21.0 · Szenarien
+
+Neuer Bereich „Szenarien“: Hochrechnung, was Labs, Stones, Coins oder ein anderes Tier für Cells/h, Coins/h, Turnier und Dissonance bringen, als Spanne und mit Kosten. Hebel lassen sich ändern und als eigenes Szenario speichern. [Rechnung, Grenzen, Format](docs/SCENARIOS.md).
+
 ## Alpha 0.20.0 · Aufgeräumt für den Alltag
 
 Vier Bereiche statt sechs: Heute (nächste Termine, Umrüsten, Run-Rechner, Farm-Vergleich mit voraussichtlichem Ende), Stand (Inhalte aus dem Projekt-Chat), Runs (kompakte Liste mit Filtern) und Mehr (Abruf, Sicherung, selbst eintragen). Report-Text, History-Abgleich und eigene Werte liegen jetzt unter Mehr. Entfernt: ChatGPT-Verknüpfung und -Export, Diagnose, Workshop-OCR, Wissenskatalog-Ansicht und die alten Account-Analysen. Datenbank und gespeicherte Daten sind unverändert. Eine Sicherung enthält jetzt auch die eigenen Werte; ältere Sicherungen lassen sich weiter einspielen.
