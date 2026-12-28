@@ -1,3 +1,7 @@
+## Alpha 0.19.0 · Pläne, Dissonance-Übersicht und Run-Vergleich
+
+Dashboard: nächste Termine aus dem Projekt-Chat und Farm-Runs je Tier im Vergleich (Coins/h, Cells/h, Coins pro Gegner, auch bei gleicher Gegnerdichte). Account-Tab: Pläne, Recherchen, Dissonance-Boosts je Tier mit Run-Rechner, Umrüstliste zwischen Loadouts und eine Liste veralteter Werte. [Funktionsweise und Format](docs/CHAT_STAND.md).
+
 ## Alpha 0.18.0 · Account-Stand und Loadouts aus dem Chat
 
 Der Account-Tab zeigt oben den im Projekt-Chat gepflegten Stand und die Loadouts, jeder Wert mit Datum. Verschlüsselt wie die Reports, nur lesend. [Funktionsweise, Format, Aktualisieren](docs/CHAT_STAND.md).

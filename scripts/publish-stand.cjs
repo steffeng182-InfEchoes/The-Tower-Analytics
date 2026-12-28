@@ -1,10 +1,10 @@
-// Veröffentlicht Stände aus dem Projekt-Chat (Account, Loadouts, später Pläne und Recherchen) verschlüsselt in stand/index.json.
+// Veröffentlicht Stände aus dem Projekt-Chat (Account, Loadouts, Pläne, Dissonance, Recherchen) verschlüsselt in stand/index.json.
 // node scripts/publish-stand.cjs account=/pfad/account.json loadouts=/pfad/loadouts.json
 // Die Kennung vor dem = ist öffentlich sichtbar, also neutral wählen. Eine vorhandene Kennung wird ersetzt, andere bleiben stehen.
 // Die Klartext-Quellen gehören nie ins Repo. Format: docs/CHAT_STAND.md. --remove <kennung> entfernt einen Eintrag.
 const path=require('node:path'),fs=require('node:fs');
 const {seal,readJSON,writeJSON,HEAD}=require('./add-report.cjs');
-const ROOT=path.join(__dirname,'..'),STATUS=['bestätigt','gerechnet','offen'];
+const ROOT=path.join(__dirname,'..'),STATUS=['bestätigt','gerechnet','offen','beschlossen','Vorschlag'],AREAS=['attack','ultimate','defense','utility'];
 const text=value=>typeof value==='string'&&value.trim()!=='';
 const day=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')&&!Number.isNaN(Date.parse(value));
 function check(id,doc){
@@ -25,8 +25,16 @@ function check(id,doc){
    // Jeder Wert braucht ein Datum, eigenes oder das des Abschnitts.
    if(r.asOf===undefined?!s.asOf:!day(r.asOf))fail('„'+r.name+'“ braucht ein Datum.');
    if(r.status!==undefined&&!STATUS.includes(r.status))fail('„'+r.name+'“ hat einen unbekannten Status.');
+   if(r.on!==undefined&&!day(r.on))fail('„'+r.name+'“ hat einen ungültigen Termin.');
   }
   if(!s.rows?.length&&!s.cards?.length&&!text(s.text))fail('„'+s.title+'“ ist leer.');
+ }
+ if(doc.tiers===undefined)return;
+ // Dissonance: je Tier und Typ die beste Wave (0 = nie gespielt), optional der im Spiel angezeigte Boost.
+ if(!Array.isArray(doc.tiers)||!doc.tiers.length||new Set(doc.tiers.map(t=>t?.tier)).size!==doc.tiers.length)fail('tiers ist leer oder enthält ein Tier doppelt.');
+ for(const t of doc.tiers){
+  if(!Number.isInteger(t.tier)||t.tier<1)fail('Ungültiges Tier.');
+  for(const area of AREAS){const c=t[area];if(!Number.isInteger(c?.wave)||c.wave<0||c.value!==undefined&&!(c.value>=1)||c.asOf!==undefined&&!day(c.asOf)||(c.wave||c.value)&&!c.asOf)fail('T'+t.tier+' '+area+' braucht Wave und Datum.');}
  }
 }
 function publishStand(documents,{dir=path.join(ROOT,'stand'),reportsDir=path.join(ROOT,'reports'),remove=[]}={}){
