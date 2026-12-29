@@ -1,3 +1,7 @@
+## Alpha 0.23.0 · Run-Prognose und Tests
+
+Neuer Bereich „Prognose“: erwartete Wave als Spanne, Uhrzeiten und Platz bis zum Nachtrun, Nachschärfen mit einem Zwischenstand und Vergleich nach dem Report. „Tests“ zeigt, was eine Änderung gebracht hat. Die Szenarien sind jetzt eine Seite darin und sagen in einem Satz, was Defense und Utility gewinnen. [Rechnung, Grenzen, Format](docs/FORECAST.md).
+
 ## Alpha 0.22.0 · Szenarien für Attack- und UW-Dissonance
 
 Zwei weitere Ziele im Bereich „Szenarien“. Wurde der letzte Run bei voller Wave beendet, rechnet die App ihn auf das nächste Tier hoch. [Rechnung und Grenzen](docs/SCENARIOS.md).
