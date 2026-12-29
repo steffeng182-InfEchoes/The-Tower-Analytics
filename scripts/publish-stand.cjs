@@ -47,7 +47,7 @@ function checkForecast(model,fail){
  for(const t of model.tests)if(!text(t.title)||!time(t.since)||t.until!==undefined&&!time(t.until))fail('Test „'+t.id+'“ braucht Titel und Zeit mit Zeitzone.');
  for(const t of model.tracks){
   if(!time(t.start)||!Array.isArray(t.points)||!said(t.said))fail('Run „'+t.id+'“ braucht start mit Zeitzone und points.');
-  let last={time:t.start,wave:0};for(const p of t.points){if(!time(p.time)||Date.parse(p.time)<=Date.parse(last.time)||!(p.wave>last.wave)||!said(p.said)||(p.attack===undefined)!==(p.regen===undefined)||p.attack!==undefined&&!(p.attack>0&&p.regen>0))fail('Run „'+t.id+'“ hat einen ungültigen Zwischenstand bei W'+p.wave+'.');last=p;}
+  let last={time:t.start,wave:0};for(const p of t.points){if(!time(p.time)||Date.parse(p.time)<=Date.parse(last.time)||!(p.wave>last.wave)||!said(p.said)||(p.attack===undefined)!==(p.regen===undefined)||p.attack!==undefined&&!(p.attack>0&&p.regen>0)||p.pool!==undefined&&!(p.pool>0&&p.attack>0))fail('Run „'+t.id+'“ hat einen ungültigen Zwischenstand bei W'+p.wave+'.');last=p;}
  }
 }
 // Szenarien: Hebel mit Kosten und Wirkung, dazu Szenarien aus Hebel und Ziel-Level. Beschreibung: docs/SCENARIOS.md
