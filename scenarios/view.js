@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const M=root.TowerScenarioModel,OWN_KEY='tower-scenarios';
-const GOALS=[['cells','Cells/h'],['coins','Coins/h'],['tournament','Turnier'],['defense','Defense'],['utility','Utility']],RATES=['cells','coins'];
+const GOALS=[['cells','Cells/h'],['coins','Coins/h'],['tournament','Turnier'],['attack','Attack'],['ultimate','UW'],['defense','Defense'],['utility','Utility']],RATES=['cells','coins'];
 const GROUPS=['Labs','Stones','Coins','Spielweise'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(n,digits=0)=>n.toLocaleString('de-DE',{maximumFractionDigits:digits});
@@ -17,6 +17,8 @@ function gain(goal,r){const d=delta(goal,r),unit=isWave(goal)?' Waves':' %';retu
 // Even the best case disappears in the normal difference between two runs.
 const hidden=r=>Math.max(Math.abs(r.high-r.now),Math.abs(r.low-r.now))<r.noise;
 const value=(goal,v)=>isWave(goal)?'W'+Math.round(v/10)*10:amount(v);
+// A projection to the next tier is only a rough lower bound, so it is rounded and says so.
+const today=(goal,r)=>r.tier?'T'+r.tier+' ab ~W'+Math.round(r.now/100)*100+' (gerechnet)':'heute '+value(goal,r.now);
 function costs(e,ctx){
  const c=e.cost,parts=[];
  if(c.days>=.1){const lanes=ctx.model.lanes||1;parts.push(num(Math.max(1,Math.ceil(Math.max(c.days/lanes,c.longest))))+' Tage in '+lanes+' Labs (x3)');}
@@ -31,11 +33,11 @@ function bar(goal,r,scale){
 function scenarios(ctx){return [...ctx.model.scenarios,...loadOwn().map(s=>({...s,own:true}))];}
 function listPage(ctx){
  const goals=GOALS.filter(([g])=>ctx.bases[RATES.includes(g)?'farm':g]);if(!goals.some(g=>g[0]===ui.goal))ui.goal=goals[0][0];
- const goal=ui.goal,rows=scenarios(ctx).map(s=>({s,e:M.evaluate(ctx.model,s.set,ctx)})).filter(x=>x.e.active.length||x.s.own).sort((a,b)=>b.e.result[goal].mid-a.e.result[goal].mid);
+ const goal=ui.goal,start=M.evaluate(ctx.model,{},ctx).result[goal],base=ctx.bases[RATES.includes(goal)?'farm':goal],rows=scenarios(ctx).map(s=>({s,e:M.evaluate(ctx.model,s.set,ctx)})).filter(x=>x.e.active.length||x.s.own).sort((a,b)=>b.e.result[goal].mid-a.e.result[goal].mid);
  const idle=x=>gain(goal,x.e.result[goal])==='keine Wirkung',rest=rows.filter(idle);
  const deltas=rows.map(x=>delta(goal,x.e.result[goal])),scale={min:Math.min(0,...deltas.map(d=>d.low)),max:Math.max(1,...deltas.map(d=>d.high))};
  return '<h1 class="sr">Szenarien</h1><div class="buttonrow scen-goals">'+goals.map(([g,name])=>'<button class="button '+(g===goal?'primary':'')+'" type="button" data-goal="'+g+'" aria-pressed="'+(g===goal)+'">'+name+'</button>').join('')+'</div>'
- +'<p class="small muted">Heute '+value(goal,ctx.bases[RATES.includes(goal)?'farm':goal][RATES.includes(goal)?goal:'wave'])+' ('+esc(ctx.bases[RATES.includes(goal)?'farm':goal].label)+')</p>'
+ +'<p class="small muted">'+(start.tier?today(goal,start)+'. '+esc(base.label):'Heute '+value(goal,start.now)+' ('+esc(base.label)+')')+'</p>'
  +rows.filter(x=>!idle(x)).map(({s,e})=>{const r=e.result[goal];return '<button class="card scen-item" type="button" data-scenario="'+esc(s.id)+'"><span class="scen-head"><b>'+esc(s.title)+'</b><span>'+gain(goal,r)+'</span></span>'+bar(goal,r,scale)+'<span class="small muted">'+esc(costs(e,ctx))+(hidden(r)?' · kaum messbar':'')+'</span></button>';}).join('')
  +(rest.length?'<details class="card"><summary>Ohne Wirkung auf dieses Ziel ('+rest.length+')</summary><div class="buttonrow">'+rest.map(({s})=>'<button class="button" type="button" data-scenario="'+esc(s.id)+'">'+esc(s.title)+'</button>').join('')+'</div></details>':'')
  +'<div class="buttonrow"><button class="button" type="button" data-new>Eigenes Szenario</button></div><p class="small muted">Hochrechnung aus deinen Runs und deinem Account-Stand. „Kaum messbar“ heißt: weniger als der normale Unterschied zwischen zwei Runs.</p>';
@@ -54,7 +56,7 @@ function options(lever,from,to){
 function detailPage(ctx){
  const s=ui.draft,e=M.evaluate(ctx.model,s.set,ctx),used=ctx.model.levers.filter(l=>l.id in s.set&&ctx.levels[l.id]!==null),free=ctx.model.levers.filter(l=>!(l.id in s.set)&&ctx.levels[l.id]!==null&&(l.kind==='tier'||ctx.levels[l.id]<l.max));
  const results=GOALS.filter(([g])=>e.result[g]).map(([g,name])=>{const r=e.result[g],none=gain(g,r)==='keine Wirkung',extra=g==='tournament'&&!none?bracket(ctx,r):'';
-  return '<div class="stand-row"><div><b>'+name+'</b><div class="small muted">heute '+value(g,r.now)+(extra?' · '+extra:'')+'</div></div><div><b class="'+(none||hidden(r)?'muted':r.mid<r.now?'scen-down':'best')+'">'+gain(g,r)+'</b><div class="small muted">'+(none?'':value(g,r.low)+' bis '+value(g,r.high)+(hidden(r)?' · kaum messbar':''))+'</div></div></div>';}).join('');
+  return '<div class="stand-row"><div><b>'+name+'</b><div class="small muted">'+today(g,r)+(extra?' · '+extra:'')+'</div></div><div><b class="'+(none||hidden(r)?'muted':r.mid<r.now?'scen-down':'best')+'">'+gain(g,r)+'</b><div class="small muted">'+(none?'':[r.tier?'':value(g,r.low)+' bis '+value(g,r.high),hidden(r)?'kaum messbar':''].filter(Boolean).join(' · '))+'</div></div></div>';}).join('');
  const levers=used.map(l=>{const from=ctx.levels[l.id],to=l.kind==='tier'?s.set[l.id]:Math.max(from,Math.min(l.max,s.set[l.id]));
   return '<div class="scen-lever"><label for="lever-'+l.id+'"><b>'+esc(l.name)+'</b><span class="small muted">'+esc([l.group,l.basis].join(' · '))+(l.note?'<br>'+esc(l.note):'')+'</span></label><select id="lever-'+l.id+'" data-lever="'+l.id+'">'+options(l,from,to)+'</select><button class="button" type="button" data-drop="'+l.id+'" aria-label="'+esc(l.name)+' entfernen">✕</button></div>';}).join('');
  const add='<label class="sr" for="lever-add">Hebel hinzufügen</label><select id="lever-add"><option value="">Hebel hinzufügen …</option>'+GROUPS.map(g=>{const items=free.filter(l=>l.group===g);return items.length?'<optgroup label="'+g+'">'+items.map(l=>'<option value="'+l.id+'">'+esc(l.name)+' ('+show(l,ctx.levels[l.id])+')</option>').join('')+'</optgroup>':'';}).join('')+'</select>';

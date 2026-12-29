@@ -30,7 +30,7 @@ button.button{min-height:44px} .navbottom button{min-height:44px} .run-card,sele
 .scen-goals{margin:0 0 8px;gap:6px}.scen-goals .button{min-height:40px;padding:6px 11px;font-size:13px}.scen-item{display:block;width:100%;text-align:left;color:inherit;margin:8px 0;padding:11px 13px}.scen-head{display:flex;justify-content:space-between;gap:10px;font-size:14px}.scen-head span{text-align:right;flex:none;max-width:50%}
 .scen-bar{position:relative;height:6px;border-radius:3px;background:#0d1a2f;margin:8px 0}.scen-bar i{position:absolute;top:0;height:100%;border-radius:3px;background:#70b7ff}.scen-bar i.faint{background:#4a6286}.scen-bar i.down{background:#ffae70}.scen-bar u{position:absolute;top:-3px;width:2px;height:12px;background:#cbdcfa}.scen-down{color:#ffcf94}
 .scen-lever{display:grid;grid-template-columns:minmax(0,1fr) 118px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #2a3b53}.scen-lever label{margin:0;color:#eef4ff;font-size:13px}.scen-lever label span{display:block}.scen-lever select{padding:9px}.scen-lever .button{padding:0;justify-content:center}#lever-add{margin-top:10px}
-</style></head><body><main class="wrap"><header><div class="brand"><span class="mark">⬡</span><div><h1>TOWER ANALYTICS</h1></div></div><span class="chip">Alpha 0.21.0</span></header><div class="tabs" id="topnav"></div><section id="view"></section></main><nav class="navbottom" id="bottomnav"></nav><script src="account/core.js"></script>
+</style></head><body><main class="wrap"><header><div class="brand"><span class="mark">⬡</span><div><h1>TOWER ANALYTICS</h1></div></div><span class="chip">Alpha 0.22.0</span></header><div class="tabs" id="topnav"></div><section id="view"></section></main><nav class="navbottom" id="bottomnav"></nav><script src="account/core.js"></script>
 <script src="account/relic-vision.js"></script>
 <script src="account/app.js"></script>
 <script src="scenarios/model.js"></script>
@@ -405,7 +405,9 @@ function scenarioBases(){
  };
  const nights=selectFarmingRuns(reports).filter(r=>effectiveRunStrategy(r)==='overnight-afk'&&r.realSeconds>0),farm=nights.filter(r=>runTier(r)===runTier(nights[0])).slice(0,3);
  const last=test=>reports.filter(r=>r.wave>=500&&test(r)).slice(0,1),disso=type=>last(r=>resolveRunMode(r).mode==='dissonance'&&r.dissonanceType===type);
- return Object.fromEntries(Object.entries({farm:base(farm,farm.length===1?'letzte Nacht auf #':'letzte '+farm.length+' Nächte auf #'),tournament:base(last(r=>resolveRunMode(r).mode==='tournament'),'letztes Turnier'),utility:base(disso('utility'),'letzter Utility-Run auf #'),defense:base(disso('defense'),'letzter Defense-Run auf #')}).filter(([,b])=>b));
+ // Stopped at full boost: look at the next tier instead. The run had reserves left, so the projection is a lower bound.
+ const open=b=>b&&b.wave>=DISSO_FULL&&b.tier<12?{...b,next:b.tier+1,label:'Der T'+b.tier+'-Run wurde bei W'+b.wave+' beendet und hatte noch Reserven, also eher mehr.'}:b;
+ return Object.fromEntries(Object.entries({farm:base(farm,farm.length===1?'letzte Nacht auf #':'letzte '+farm.length+' Nächte auf #'),tournament:base(last(r=>resolveRunMode(r).mode==='tournament'),'letztes Turnier'),utility:base(disso('utility'),'letzter Utility-Run auf #'),defense:base(disso('defense'),'letzter Defense-Run auf #'),attack:open(base(disso('attack'),'letzter Attack-Run auf #')),ultimate:open(base(disso('ultimate'),'letzter UW-Run auf #'))}).filter(([,b])=>b));
 }
 function scenarioContext(){
  const stand=state.stand,documents=stand?.player===PLAYER?stand.documents:[],model=documents.find(d=>d.kind==='scenario')?.model,account=documents.find(d=>d.kind==='account'),disso=documents.find(d=>Array.isArray(d.tiers));

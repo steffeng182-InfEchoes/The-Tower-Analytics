@@ -1,3 +1,7 @@
+## Alpha 0.22.0 · Szenarien für Attack- und UW-Dissonance
+
+Zwei weitere Ziele im Bereich „Szenarien“. Wurde der letzte Run bei voller Wave beendet, rechnet die App ihn auf das nächste Tier hoch. [Rechnung und Grenzen](docs/SCENARIOS.md).
+
 ## Alpha 0.21.0 · Szenarien
 
 Neuer Bereich „Szenarien“: Hochrechnung, was Labs, Stones, Coins oder ein anderes Tier für Cells/h, Coins/h, Turnier und Dissonance bringen, als Spanne und mit Kosten. Hebel lassen sich ändern und als eigenes Szenario speichern. [Rechnung, Grenzen, Format](docs/SCENARIOS.md).

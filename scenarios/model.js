@@ -24,10 +24,15 @@ const ARENAS={
  farm:{attack:1,health:[0,.05,.15],regen:[.5,.75,1],noise:200,workshop:[0,0,0]},
  tournament:{attack:1,health:[0,.25,1],regen:[.2,.4,.6],noise:60,workshop:[0,.15,.4]},
  utility:{attack:1,health:[.3,1,3],regen:[.4,.6,.8],noise:120,workshop:[1,1,1]},
- defense:{attack:0,health:[1,1,1],regen:[0,0,0],noise:60,workshop:[0,.1,.3]}
+ defense:{attack:0,health:[1,1,1],regen:[0,0,0],noise:60,workshop:[0,.1,.3]},
+ // Attack: the tower deals no damage, orbs kill, so only survival counts. UW: ultimate weapons are off, projectiles are the only damage left.
+ attack:{attack:1,health:[0,0,0],regen:[.4,.7,.9],noise:350,workshop:[0,.1,.3]},
+ ultimate:{attack:1,health:[0,.1,.4],regen:[.4,.7,.9],noise:350,workshop:[0,.1,.3],projectilesOnly:true,rendHits:[[50,true],[300,true],[1500,true]]}
 };
 const RATE={coins:{power:[1,1.44,1.8],tier:[1,1.05,1.15]},cells:{power:[.7,1,1.3],tier:[1,1.1,1.2]}};
 const BASIS_SPREAD={belegt:[1,1,1],gerechnet:[.7,1,1.25],angenommen:[.5,1,1.5]};
+// Dissonance runs are stopped here, the boost is full.
+const FULL=5000;
 const PROJECTILE_WEIGHT=[.5,1,4],SKIP=[.01,.016,.024];
 const pick=(v,i)=>Array.isArray(v)?v[i]:v;
 // base: {wave, tier, skipAttack, skipHealth, shares:{P,C,W}} with P projectiles, C Chain Lightning, W Death Wave.
@@ -36,7 +41,7 @@ function endWave(arena,base,change={},at=[1,1,1]){
  const a=ARENAS[arena],[iw,ie,ir]=at,t=arena==='tournament',wh=pick(a.health,iw),rho=a.regen[ir],g=(k,d=1)=>pick(change[k]??d,ie);
  // Projectiles kill few enemies, but tough ones depend on them more than the count shows.
  const s=base.shares||{P:0,C:1,W:0},p=Math.min(.6,s.P*PROJECTILE_WEIGHT[ie]),rest=s.C+s.W;
- const damage=rest?p*g('P')+(1-p)*(s.C*g('C')+s.W*g('W'))/rest:g('P');
+ const damage=rest&&!a.projectilesOnly?p*g('P')+(1-p)*(s.C*g('C')+s.W*g('W'))/rest:g('P');
  const survival=rho*log2(g('regen'))+(1-rho)*log2(g('hp')*g('wall')),tier=change.tier??base.tier,shift=k=>t||tier===base.tier?0:TIERS[tier][k]-TIERS[base.tier][k];
  const pressure=(w,sa,sh)=>a.attack*strength('attack',w*(1-sa),t)+wh*strength('health',w*(1-sh),t);
  const sa=base.skipAttack||0,sh=base.skipHealth||0,goal=pressure(base.wave,sa,sh)+a.attack*(survival-shift('attack'))+wh*(log2(damage)-shift('health'));
@@ -47,6 +52,13 @@ function endWave(arena,base,change={},at=[1,1,1]){
 const GRID=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<3;k++)GRID.push([i,j,k]);
 function span(fn){const all=GRID.map(fn);return {low:Math.min(...all),mid:fn([1,1,1]),high:Math.max(...all)};}
 const waveSpan=(arena,base,change)=>span(at=>endWave(arena,base,change,at));
+// A run stopped at full boost says nothing about its own tier any more. The open question is the next tier, starting from this run.
+const nextTier=base=>base.next&&TIERS[base.next]?base.next:null;
+function projected(arena,base,change){
+ const tier=nextTier(base);if(!tier)return {now:base.wave,...waveSpan(arena,base,change)};
+ const now=endWave(arena,base,{tier}),gain=span(at=>endWave(arena,base,{...change,tier},at)-endWave(arena,base,{tier},at));
+ return {now,tier,low:now+gain.low,mid:now+gain.mid,high:now+gain.high};
+}
 function farmRate(kind,base,change){
  const {power,tier}=RATE[kind],moved=change.tier!==undefined&&change.tier!==base.tier,up=change.tier>base.tier;
  return span(at=>base[kind]*(endWave('farm',base,change,at)/base.wave)**power[at[2]]*pick(change[kind]??1,at[1])*(moved?(kind==='coins'?change.tierCoins:1)*(up?tier[at[1]]:1/tier[2-at[1]]):1));
@@ -67,7 +79,7 @@ function strengthOf(e,from,to,lever,arena){
  if(e.arenas&&!e.arenas.includes(arena))return null;
  if(e.skip)return SKIP.map(f=>f*e.skip*(to-from));
  let v;
- if(e.rend)v=REND_HITS.map(([n,h])=>rend(to,n,h)/rend(from,n,h));
+ if(e.rend)v=(ARENAS[arena].rendHits||REND_HITS).map(([n,h])=>rend(to,n,h)/rend(from,n,h));
  else if(e.add)v=[0,1,2].map(i=>(1+pick(e.add,i)*to)/(1+pick(e.add,i)*from));
  else if(e.curve)v=[0,1,2].map(()=>read(e.curve,to)/read(e.curve,from));
  else v=[0,1,2].map(i=>pick(e.factor,i)**((to-from)/(e.per||1)));
@@ -114,10 +126,10 @@ function changes(model,active,arena,utility){
 }
 function evaluate(model,targets,{levels,bases,speed,utility}){
  const p=plan(model,targets,levels,speed),result={},c=Object.fromEntries(Object.keys(ARENAS).map(a=>[a,changes(model,p.active,a,utility)]));
- for(const arena of Object.keys(ARENAS))if(bases[arena])result[arena]={now:bases[arena].wave,noise:ARENAS[arena].noise,...waveSpan(arena,bases[arena],c[arena])};
+ for(const arena of Object.keys(ARENAS))if(bases[arena])result[arena]={noise:ARENAS[arena].noise,...projected(arena,bases[arena],c[arena])};
  if(bases.farm)for(const kind of ['coins','cells'])result[kind]={now:bases.farm[kind],noise:bases.farm[kind]*.05,...farmRate(kind,bases.farm,c.farm)};
  return {...p,result};
 }
-root.TowerScenarioModel={ARENAS,TIERS,TIER_RANGE,strength,endWave,waveSpan,farmRate,read,readLevel,plan,changes,evaluate,rend};
+root.TowerScenarioModel={ARENAS,TIERS,TIER_RANGE,FULL,strength,endWave,waveSpan,farmRate,read,readLevel,plan,changes,evaluate,rend};
 if(typeof module!=='undefined')module.exports=root.TowerScenarioModel;
 })(globalThis);
