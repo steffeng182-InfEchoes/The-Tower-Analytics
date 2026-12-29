@@ -24,6 +24,7 @@ test('a checkpoint sharpens the span: stronger enemy ends earlier, stronger rege
  // HP carries a run further, but counts less once Regen x8 cut it.
  const hp=(pool,extra)=>at(2e10,1e12,{pool,...extra});ordered(hp(2e13));assert.ok(hp(2e13).mid>mid.mid&&hp(6e13).mid>hp(2e13).mid);
  const thick=at(2e10,1e12/F.RULE.boosted,{boosted:false,pool:2e13});assert.ok(thick.mid<hp(2e13).mid&&thick.mid>mid.mid);
+ assert.ok(at(2e10,1e12,{dome:true}).mid>mid.mid+100);
  // Already broken: never below the wave that was reached.
  assert.equal(at(1e15,1e9).low,1600);
 });
