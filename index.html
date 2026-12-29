@@ -27,14 +27,16 @@ button.button{min-height:44px} .navbottom button{min-height:44px} .run-card,sele
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.stand-row.long{display:block}.stand-row.long>div:last-child{text-align:left;max-width:none;margin-top:3px}#chat-stand .buttonrow{margin:0 0 10px;gap:6px}#chat-today .buttonrow{gap:6px}#chat-today .button{font-size:12px!important;padding:6px 9px!important}#chat-today .button,#chat-stand .buttonrow .button{min-height:40px;padding:6px 11px;font-size:13px}
 .run-filter{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}.run-filter select{padding:9px}.run-item{padding:11px 13px;margin:8px 0}.run-item .compare-values{margin:8px 0 0}.run-item details{margin:4px 0 0}.run-item summary{font-size:12px;padding:8px 0}.back{display:inline-block;padding:10px 0}
 @media(max-width:780px){header{margin-bottom:10px}.mark{width:28px;height:28px;font-size:17px;border-radius:8px}.brand h1{font-size:15px}}
-.scen-goals{margin:0 0 8px;gap:6px}.scen-goals .button{min-height:40px;padding:6px 11px;font-size:13px}.scen-item{display:block;width:100%;text-align:left;color:inherit;margin:8px 0;padding:11px 13px}.scen-head{display:flex;justify-content:space-between;gap:10px;font-size:14px}.scen-head span{text-align:right;flex:none;max-width:50%}
-.scen-bar{position:relative;height:6px;border-radius:3px;background:#0d1a2f;margin:8px 0}.scen-bar i{position:absolute;top:0;height:100%;border-radius:3px;background:#70b7ff}.scen-bar i.faint{background:#4a6286}.scen-bar i.down{background:#ffae70}.scen-bar u{position:absolute;top:-3px;width:2px;height:12px;background:#cbdcfa}.scen-down{color:#ffcf94}
+.scen-item,.scen-step{display:block;width:100%;text-align:left;color:inherit}.scen-item{margin:8px 0;padding:11px 13px}.scen-step{background:none;border:0;border-bottom:1px solid #2a3b53;padding:8px 0}.scen-item>*,.scen-step>*{display:block;font-size:14px}.scen-item>.small,.scen-step>.small{font-size:12px;margin-top:2px}#scenarios h3{margin:12px 0 0;color:#94a9c8;font-size:12px}#scenarios>.card{margin-bottom:9px}.scen-title{margin:14px 0 4px}.scen-down{color:#ffcf94}
+.fore-nav{margin:0 0 10px;gap:6px}.fore-nav .button{min-height:40px;padding:6px 13px;font-size:13px}.fore-span{margin:0 0 6px}.fore-span b{display:block;font-size:22px}#forecast .card,#tests .card{margin-bottom:9px}#forecast .formrow,#tests .formrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#forecast details>summary{min-height:36px;font-weight:600}#tests p{margin:6px 0}
 .scen-lever{display:grid;grid-template-columns:minmax(0,1fr) 118px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #2a3b53}.scen-lever label{margin:0;color:#eef4ff;font-size:13px}.scen-lever label span{display:block}.scen-lever select{padding:9px}.scen-lever .button{padding:0;justify-content:center}#lever-add{margin-top:10px}
-</style></head><body><main class="wrap"><header><div class="brand"><span class="mark">⬡</span><div><h1>TOWER ANALYTICS</h1></div></div><span class="chip">Alpha 0.22.0</span></header><div class="tabs" id="topnav"></div><section id="view"></section></main><nav class="navbottom" id="bottomnav"></nav><script src="account/core.js"></script>
+</style></head><body><main class="wrap"><header><div class="brand"><span class="mark">⬡</span><div><h1>TOWER ANALYTICS</h1></div></div><span class="chip">Alpha 0.23.0</span></header><div class="tabs" id="topnav"></div><section id="view"></section></main><nav class="navbottom" id="bottomnav"></nav><script src="account/core.js"></script>
 <script src="account/relic-vision.js"></script>
 <script src="account/app.js"></script>
 <script src="scenarios/model.js"></script>
 <script src="scenarios/view.js"></script>
+<script src="scenarios/forecast.js"></script>
+<script src="scenarios/forecast-view.js"></script>
 <script>
 'use strict';
 const SECTIONS=['Records','Damage','Damage Taken','Bonus Health Gained','Health Regenerated','Damage Blocked','Utility','Counts','Enemies Hit By','Killed With Effect Active','Total Enemies','Coins','Cash','Currencies','Enemies Destroyed By'];
@@ -165,11 +167,13 @@ function writeItem(store,value){return new Promise((ok,no)=>{const tx=db.transac
 async function loadProfiles(){let rows=(await readAll('profiles')).filter(p=>!p.recordType);if(!rows.some(x=>x.id==='local-player')){await writeItem('profiles',{id:'local-player',name:'Mein Tower',createdAt:new Date().toISOString()});rows=await readAll('profiles');}state.profiles=rows;let saved;try{saved=localStorage.getItem('tower-active-profile');}catch{}PLAYER=rows.some(x=>x.id===saved)?saved:'local-player';}
 async function loadState(){state.entries=(await readAll('accountEntries')).filter(x=>x.playerId===PLAYER).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));const stored=(await allRuns()).filter(r=>r.playerId===PLAYER);state.history=stored.filter(r=>r.recordType==='history-observation');state.runs=stored.filter(r=>r.recordType!=='history-observation').map(hydrateRun).sort(compareRunTime);}
 async function refresh(){await loadState();render();}
-const NAV=[['dashboard','◫','Heute'],['account','♙','Stand'],['scenarios','⚖','Szenarien'],['runs','▤','Runs'],['data','⋯','Mehr']];
+const NAV=[['dashboard','◫','Heute'],['account','♙','Stand'],['forecast','◎','Prognose'],['runs','▤','Runs'],['data','⋯','Mehr']];
 // Manual entry is the fallback; reports and values normally arrive from the project chat.
 const SUBPAGES=[['import','Report einfügen'],['history','Spiel-History abgleichen'],['entries','Eigene Werte']];
+const FORECAST_PAGES=[['forecast','Run'],['tests','Tests'],['scenarios','Szenarien']];
+function forecastPage(id){return '<div class="buttonrow fore-nav">'+FORECAST_PAGES.map(([t,name])=>'<button class="button '+(t===state.tab?'primary':'')+'" type="button" data-tab="'+t+'" aria-pressed="'+(t===state.tab)+'">'+name+'</button>').join('')+'</div><div id="'+id+'"></div>';}
 function scrollPageTop(){document.documentElement.scrollTop=0;document.body.scrollTop=0;}
-function nav(){for(let el of [document.querySelector('#topnav'),document.querySelector('#bottomnav')]){el.innerHTML=NAV.map(([t,ic,name])=>`<button class="${state.tab===t||t==='data'&&SUBPAGES.some(p=>p[0]===state.tab)?'active':''}" data-tab="${t}">${el.id==='bottomnav'?`<b>${ic}</b>`:''}${name}</button>`).join('');el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;state.alert='';render();scrollPageTop();});}}
+function nav(){for(let el of [document.querySelector('#topnav'),document.querySelector('#bottomnav')]){el.innerHTML=NAV.map(([t,ic,name])=>`<button class="${state.tab===t||t==='data'&&SUBPAGES.some(p=>p[0]===state.tab)||t==='forecast'&&FORECAST_PAGES.some(p=>p[0]===state.tab)?'active':''}" data-tab="${t}">${el.id==='bottomnav'?`<b>${ic}</b>`:''}${name}</button>`).join('');el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;state.alert='';render();scrollPageTop();});}}
 function trend(runs){
  // One line for the kind of run played last, across tiers: it shows what a night or a day brings in over time.
  const farming=selectFarmingRuns(runs).filter(runCalendarDay).sort(compareRunTime),strategy=farming.length?effectiveRunStrategy(farming[0]):'',days=new Map();
@@ -181,7 +185,7 @@ function trend(runs){
 }
 function dashboard(){
  const runs=state.runs;
- return '<h1 class="sr">Heute</h1>'+feedOffer()+backupHint()+'<div id="chat-today"></div>'+(runs.length?runComparison(runs)+'<div class="card section"><h2>Coins/h im Verlauf</h2>'+trend(runs)+'</div>':'<div class="card section empty">Noch keine Runs gespeichert.<p><button class="button primary" data-tab="data">Einrichten</button></p></div>');
+ return '<h1 class="sr">Heute</h1>'+feedOffer()+backupHint()+'<div id="forecast-line"></div><div id="chat-today"></div>'+(runs.length?runComparison(runs)+'<div class="card section"><h2>Coins/h im Verlauf</h2>'+trend(runs)+'</div>':'<div class="card section empty">Noch keine Runs gespeichert.<p><button class="button primary" data-tab="data">Einrichten</button></p></div>');
 }
 // Runs that exist in no other place than this browser. Known only after the chat feed was compared once.
 const BACKUP_KEY='tower-last-backup';
@@ -383,7 +387,7 @@ function standContent(){
  const stand=state.stand;if(!feedPlayer()||!feedSecret())return '<h1 class="sr">Stand</h1><div class="card empty">Hier erscheint der Stand aus dem Chat.<p><button class="button primary" type="button" data-open="data">Schlüssel eintragen</button></p></div>';
  if(feedPlayer()!==PLAYER)return '';if(!stand)return '<div class="card empty">Stand wird geladen …</div>';if(stand.player!==PLAYER)return '';
  const error=stand.error?'<p class="small muted">Der Stand aus dem Chat konnte nicht aktualisiert werden ('+esc(stand.error)+').'+(stand.documents.length?' Du siehst die zuletzt geladene Fassung.':'')+'</p>':'';
- const documents=stand.documents.filter(d=>d.kind!=='scenario');if(!documents.length)return error;
+ const documents=stand.documents.filter(d=>!['scenario','forecast'].includes(d.kind));if(!documents.length)return error;
  const doc=documents.find(d=>d.id===state.standDoc)||documents[0];
  const old=doc.sections.some(x=>(x.rows||[]).some(r=>standIsOld(r.asOf||x.asOf)));
  return '<h1 class="sr">'+esc(doc.title)+'</h1>'+error+'<div class="buttonrow">'+documents.map(d=>'<button class="button '+(d===doc?'primary':'')+'" type="button" data-stand="'+esc(d.id)+'" aria-pressed="'+(d===doc)+'">'+esc(d.title)+'</button>').join('')+'</div><p class="small muted">Stand '+esc(standDate(doc.updatedAt))+(old?' · <span style="color:#ffcf94">orange = älter als '+STAND_STALE_DAYS+' Tage</span>':'')+'</p>'+(doc.kind==='account'?standReview(doc):'')+(doc.kind==='loadout'?loadoutSwitch(doc):'')+(Array.isArray(doc.tiers)?dissoView(doc):'')+doc.sections.map((s,i)=>standSection(s,i,doc)).join('');
@@ -418,8 +422,20 @@ function scenarioContext(){
  return {model,bases,levels:Object.fromEntries(model.levers.map(l=>[l.id,l.kind==='tier'?bases.farm?.tier??null:TowerScenarioModel.readLevel(l,account)])),stones:Number(String(row('Stones')||'').replace(/\D/g,'')),speed:Number(String(row('Lab-Speed gesamt')||'').replace(/^x/,'').replace(',','.'))||model.speed,utility:tier=>known.has(tier)?table.cell(tier,'utility').boost:1};
 }
 function renderScenarios(){const box=document.querySelector('#scenarios');if(box&&globalThis.TowerScenarios)TowerScenarios.render(box,scenarioContext());}
+// Run forecast: own runs from the reports, checkpoints and tests from the sealed "forecast" document and this device.
+function forecastContext(){
+ const stand=state.stand,documents=stand?.player===PLAYER?stand.documents:[],model=documents.find(d=>d.kind==='forecast')?.model||{},disso=documents.find(d=>Array.isArray(d.tiers)),table=disso&&dissoTable(disso),known=new Set(disso?.tiers.map(t=>t.tier));
+ const runs=state.runs.flatMap(r=>{const info=resolveRunMode(r),end=Date.parse(r.playedAt||r.battleEndedAt||''),hours=Number(r.realSeconds)/3600,area=info.mode==='dissonance'?r.dissonanceType:info.mode==='standard'?'farm':null;return !area||info.conflict||!end||!(hours>0)||!(r.wave>0)?[]:[{area,tier:runTier(r),wave:Number(r.wave),hours,end,stopped:!r.killedBy||/^none$/i.test(r.killedBy),coins:Number(r.coinsEarned)/hours,cells:Number(r.cellsEarned)/hours}];}).sort((a,b)=>b.end-a.end);
+ const time=t=>Date.parse(t),best=(area,tier)=>Math.max(0,...runs.filter(r=>r.area===area&&r.tier===tier).map(r=>r.wave),area!=='farm'&&known.has(tier)?table.cell(tier,area).wave:0);
+ return {runs,best,amount:TowerScenarios.amount,wall:model.wall,night:model.night,tracks:(model.tracks||[]).map(t=>({...t,start:time(t.start),points:t.points.map(p=>({...p,time:time(p.time)}))})),tests:(model.tests||[]).map(t=>({...t,since:time(t.since),until:t.until?time(t.until):undefined}))};
+}
+function renderForecast(){
+ const view=globalThis.TowerForecastView,find=id=>document.querySelector(id),line=find('#forecast-line'),box=find('#forecast'),tests=find('#tests');if(!view||!(line||box||tests))return;
+ const ctx=forecastContext();if(box)view.render(box,ctx);if(tests)view.renderTests(tests,ctx);
+ if(line){line.innerHTML=view.line(ctx);line.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();scrollPageTop();});}
+}
 function renderStand(){
- renderScenarios();
+ renderScenarios();renderForecast();
  // Updates only its own boxes, so entries being typed or reviewed below stay untouched.
  const next=document.querySelector('#chat-today');if(next){next.innerHTML=todayContent();next.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{state.standDoc=state.stand.documents.find(d=>d.kind===b.dataset.doc)?.id;state.tab='account';render();scrollPageTop();if(b.dataset.doc==='dissonance')document.querySelector('#disso-planner')?.scrollIntoView?.();});}
  const box=document.querySelector('#chat-stand');if(!box)return;box.innerHTML=standContent();box.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.open;render();scrollPageTop();});
@@ -581,7 +597,7 @@ function entriesView(){
 function render(){releaseOCRPreviews();nav();
  // Forms stay unfolded when the same page is drawn again, for example after saving.
  const open=state.shownTab===state.tab?[...document.querySelectorAll('#view details[id][open]')].map(d=>d.id):[];state.shownTab=state.tab;
- document.querySelector('#view').innerHTML=(state.alert?`<div class="notice ${state.alert.startsWith('✓')?'ok':'warn'}">${esc(state.alert)}</div>`:'')+({account:standPage,scenarios:()=>'<div id="scenarios"></div>',dashboard,runs:runsView,data:dataView,import:importView,history:historyView,entries:entriesView}[state.tab]());for(const key of open){const d=document.getElementById(key);if(d)d.open=true;}document.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.tab;state.alert='';render();scrollPageTop();});bind();bindFeed();renderStand();}
+ document.querySelector('#view').innerHTML=(state.alert?`<div class="notice ${state.alert.startsWith('✓')?'ok':'warn'}">${esc(state.alert)}</div>`:'')+({account:standPage,forecast:()=>forecastPage('forecast'),tests:()=>forecastPage('tests'),scenarios:()=>forecastPage('scenarios'),dashboard,runs:runsView,data:dataView,import:importView,history:historyView,entries:entriesView}[state.tab]());for(const key of open){const d=document.getElementById(key);if(d)d.open=true;}document.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.tab;state.alert='';render();scrollPageTop();});bind();bindFeed();renderStand();}
 async function prepareOCRImage(file){
  const url=URL.createObjectURL(file);let img;
  try{img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Bild konnte nicht gelesen werden.'));image.src=url;});}finally{URL.revokeObjectURL(url);}

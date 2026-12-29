@@ -1,4 +1,4 @@
-// Veröffentlicht Stände aus dem Projekt-Chat (Account, Loadouts, Pläne, Dissonance, Recherchen, Szenarien) verschlüsselt in stand/index.json.
+// Veröffentlicht Stände aus dem Projekt-Chat (Account, Loadouts, Pläne, Dissonance, Recherchen, Szenarien, Prognose) verschlüsselt in stand/index.json.
 // node scripts/publish-stand.cjs account=/pfad/account.json loadouts=/pfad/loadouts.json
 // Die Kennung vor dem = ist öffentlich sichtbar, also neutral wählen. Eine vorhandene Kennung wird ersetzt, andere bleiben stehen.
 // Die Klartext-Quellen gehören nie ins Repo. Format: docs/CHAT_STAND.md. --remove <kennung> entfernt einen Eintrag.
@@ -29,13 +29,25 @@ function check(id,doc){
   }
   if(!s.rows?.length&&!s.cards?.length&&!text(s.text))fail('„'+s.title+'“ ist leer.');
  }
- if(doc.kind==='scenario'||doc.model!==undefined)checkModel(doc.model,fail);
+ if(doc.kind==='forecast')checkForecast(doc.model,fail);
+ else if(doc.kind==='scenario'||doc.model!==undefined)checkModel(doc.model,fail);
  if(doc.tiers===undefined)return;
  // Dissonance: je Tier und Typ die beste Wave (0 = nie gespielt), optional der im Spiel angezeigte Boost.
  if(!Array.isArray(doc.tiers)||!doc.tiers.length||new Set(doc.tiers.map(t=>t?.tier)).size!==doc.tiers.length)fail('tiers ist leer oder enthält ein Tier doppelt.');
  for(const t of doc.tiers){
   if(!Number.isInteger(t.tier)||t.tier<1)fail('Ungültiges Tier.');
   for(const area of AREAS){const c=t[area];if(!Number.isInteger(c?.wave)||c.wave<0||c.value!==undefined&&!(c.value>=1)||c.asOf!==undefined&&!day(c.asOf)||(c.wave||c.value)&&!c.asOf)fail('T'+t.tier+' '+area+' braucht Wave und Datum.');}
+ }
+}
+// Prognose: Zwischenstände eigener Runs und ausgewertete Tests. Beschreibung: docs/FORECAST.md
+function checkForecast(model,fail){
+ const types=['farm',...AREAS],time=v=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(v||'')&&!Number.isNaN(Date.parse(v)),ids=new Set(),said=s=>s===undefined||['low','mid','high'].every(k=>s?.[k]>0);
+ if(!Array.isArray(model?.tracks)||!Array.isArray(model.tests)||!(model.wall>0)||!/^\d{2}:\d{2}$/.test(model.night||''))fail('model braucht wall, night, tracks und tests.');
+ for(const t of [...model.tracks,...model.tests]){if(!text(t?.id)||ids.has(t.id)||!types.includes(t.area)||!Number.isInteger(t.tier))fail('Eintrag ohne Kennung, doppelt oder ohne Tier und Typ: „'+t?.id+'“.');ids.add(t.id);}
+ for(const t of model.tests)if(!text(t.title)||!time(t.since)||t.until!==undefined&&!time(t.until))fail('Test „'+t.id+'“ braucht Titel und Zeit mit Zeitzone.');
+ for(const t of model.tracks){
+  if(!time(t.start)||!Array.isArray(t.points)||!said(t.said))fail('Run „'+t.id+'“ braucht start mit Zeitzone und points.');
+  let last={time:t.start,wave:0};for(const p of t.points){if(!time(p.time)||Date.parse(p.time)<=Date.parse(last.time)||!(p.wave>last.wave)||!said(p.said)||(p.attack===undefined)!==(p.regen===undefined)||p.attack!==undefined&&!(p.attack>0&&p.regen>0))fail('Run „'+t.id+'“ hat einen ungültigen Zwischenstand bei W'+p.wave+'.');last=p;}
  }
 }
 // Szenarien: Hebel mit Kosten und Wirkung, dazu Szenarien aus Hebel und Ziel-Level. Beschreibung: docs/SCENARIOS.md

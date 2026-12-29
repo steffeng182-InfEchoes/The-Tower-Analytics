@@ -1,6 +1,12 @@
-# Szenarien (Alpha 0.22.0)
+# Szenarien (Alpha 0.23.0)
 
-Der Bereich „Szenarien“ rechnet hoch, wie sich Labs, Stones, Coins oder ein anderes Tier auf Cells/h, Coins/h, Turnier und alle vier Dissonance-Arten auswirken. Es ist eine Hochrechnung mit Spannen, keine Vorhersage.
+Die Seite „Szenarien“ im Bereich [Prognose](FORECAST.md) rechnet hoch, wie sich Labs, Stones, Coins oder ein anderes Tier auf Cells/h, Coins/h, Turnier und alle vier Dissonance-Arten auswirken. Es ist eine Hochrechnung mit Spannen, keine Vorhersage.
+
+## Anzeige
+
+- **Was zuerst?** Einzelne Schritte, die Schaden erhöhen, getrennt nach Labs, Stones und Coins. Oben steht, was für Defense und Utility zusammen je Lab-Tag, Stone oder Coin am meisten bringt.
+- **Größere Pakete:** ein Satz mit dem mittleren Wert, sortiert nach Defense und Utility. Die Spanne steht in der Einzelansicht.
+- **Turnier:** Es zählt, ob die Liga gehalten wird (`hold`: Platz, der gerade noch reicht, und die schwerste bisherige Grenze).
 
 ## Woher die Werte kommen
 
@@ -42,7 +48,8 @@ Nicht modelliert sind Perks, Loadout-Wechsel (außer als eigener Hebel), Tiers u
   "days":[[0,0],[50,30]],"coins":[[0,0],[50,1000000]],"effects":[{"on":["P","C","W"],"add":0.02}]}],
  "pairs":[{"levers":["a","b"],"on":"coins","both":0.02,"alone":0.003}],
  "scenarios":[{"id":"beispiel","title":"Beispiel","text":"Kurz","set":{"beispiel":20},"check":"Woran man es merkt"}],
- "brackets":[{"rank":4,"wave":2000,"stones":100}]}
+ "brackets":[{"rank":4,"wave":2000,"stones":100},{"rank":24,"wave":900,"stones":50}],
+ "hold":{"name":"Platinum","rank":24,"worst":1000}}
 ```
 
 - `row` nennt Abschnitt und Zeile im Account-Stand. `read`: ohne = `L12` oder Zahl, `plus` = `x1,24`, `price` = Level über den nächsten Preis (`prices`), `rend` = `gesperrt` oder `L12`. `kind`: `toggle` oder `tier` brauchen keine Zeile.

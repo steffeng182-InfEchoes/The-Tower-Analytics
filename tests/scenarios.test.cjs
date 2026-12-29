@@ -65,12 +65,13 @@ test('the scenario area ranks, opens, changes and stores scenarios',async()=>{
  const w=dom.window,box=()=>w.document.querySelector('#scenarios'),click=s=>{const el=box().querySelector(s);assert.ok(el,s);el.click();},choose=(s,v)=>{const el=box().querySelector(s);el.value=v;el.onchange();};
  try{
   for(const f of ['model','view'])w.eval(fs.readFileSync('scenarios/'+f+'.js','utf8'));
-  await waitFor(()=>w.eval('state.stand?.documents.length&&!feedBusy'));w.document.querySelector('#bottomnav [data-tab="scenarios"]').click();assert.match(box().textContent,/fehlt noch ein Run/);
+  await waitFor(()=>w.eval('state.stand?.documents.length&&!feedBusy'));w.document.querySelector('#bottomnav [data-tab="forecast"]').click();w.document.querySelector('#view [data-tab="scenarios"]').click();assert.match(box().textContent,/fehlt noch ein Run/);
   w.eval(`state.runs=[{id:'n',tier:8,wave:6000,realSeconds:36000,coinsEarned:'1000000000000',cellsEarned:'60000',detectedMode:'standard',modeEvidence:'manual-confirmed',runType:'overnight-afk',playedAt:'2026-01-02T06:00:00Z',stats:[{section:'Enemies Destroyed By',label:'Chain Lightning',integer:'900'}]}];render()`);
-  assert.match(box().textContent,/Heute 6 K \(letzte Nacht auf T8\)/);assert.equal(box().querySelector('[data-goal="tournament"]'),null);
-  const titles=[...box().querySelectorAll('.scen-item b')].map(b=>b.textContent);assert.equal(titles[0],'Überleben');assert.doesNotMatch(box().textContent,/Schon fertig/);assert.equal(box().querySelector('.scen-item b b'),null);
-  w.eval(`state.runs=state.runs.concat({id:'x',tier:10,wave:5003,realSeconds:30000,coinsEarned:'1',cellsEarned:'1',detectedMode:'dissonance',dissonanceType:'attack',modeEvidence:'manual-confirmed',playedAt:'2026-01-01T12:00:00Z',stats:[]});render()`);
-  click('[data-goal="attack"]');assert.match(box().textContent,/T11 ab ~W\d+00 \(gerechnet\)\. Der T10-Run wurde bei W5003 beendet/);click('[data-goal="cells"]');
+  w.eval(`state.runs=state.runs.concat({id:'x',tier:10,wave:5003,realSeconds:30000,coinsEarned:'1',cellsEarned:'1',detectedMode:'dissonance',dissonanceType:'attack',modeEvidence:'manual-confirmed',playedAt:'2026-01-01T12:00:00Z',stats:[]},...['defense','utility'].map((type,i)=>({id:type,tier:8,wave:1500+i*2000,realSeconds:9000,coinsEarned:'1',cellsEarned:'1',detectedMode:'dissonance',dissonanceType:type,modeEvidence:'manual-confirmed',playedAt:'2026-01-01T10:00:00Z',stats:[]})));render()`);
+  const titles=[...box().querySelectorAll('.scen-item b')].map(b=>b.textContent);assert.equal(titles[0],'Schaden <b>');assert.ok(titles.includes('Überleben'));assert.ok(!titles.includes('Schon fertig'));assert.equal(box().querySelector('.scen-item b b'),null);
+  assert.match(box().querySelector('[data-scenario="a"]').textContent,/Bringt in Defense etwa \+\d+ Waves/);
+  const step=[...box().querySelectorAll('[data-step]')].map(b=>b.dataset.step);assert.equal(step[0],'lab');assert.ok(!step.includes('regen'));
+  click('[data-step="lab"]');assert.match(box().textContent,/T11 ab ~W\d+00 \(gerechnet\)/);assert.match(box().textContent,/möglich \+\d+ bis/);click('[data-back]');
   click('[data-scenario="b"]');assert.match(box().textContent,/100 Stones \(noch ~1 Wo\. sparen\)/);assert.equal(box().querySelector('[data-save]'),null);
   choose('[data-lever="regen"]','20');assert.match(box().textContent,/300 Stones/);choose('#lever-add','lab');assert.match(box().textContent,/16 Tage in 2 Labs/);
   w.prompt=()=>'Mein Plan <i>';click('[data-save]');const own=()=>[...box().querySelectorAll('[data-scenario^="own-"]')];assert.equal(own().length,1);assert.match(own()[0].textContent,/Mein Plan <i>/);
