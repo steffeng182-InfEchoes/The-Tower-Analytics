@@ -8,8 +8,9 @@ const AREAS=['farm','attack','ultimate','defense','utility'];
 const SURVIVAL=['attack','ultimate'];
 // eased: the Enemy Damage perk. boosted: the Health Regen x8 perk. defense: share of damage left at the 98 % cap.
 // hits: full hits per second still covered when a run breaks. grow, mass: regen and HP follow the wave with this power (HP grows slower without Death Wave).
+// dome: share of the hits left when The Dome is active (Attack runs only).
 // last: seconds over which the HP is spent. thin: share of HP left after taking Regen x8.
-const RULE={eased:.45,boosted:8.8,defense:.02,hits:[22,14,7],grow:[.9,1,1.1],drift:[.3,.22,.14],tier:[1,.83,.72],missing:[.5,0,0],last:[120,60,30],thin:.4,mass:{attack:[1.8,2,2.2],ultimate:[.7,.8,.9]}};
+const RULE={eased:.45,boosted:8.8,defense:.02,hits:[14,10,7],dome:.6,grow:[.9,1,1.1],drift:[.3,.22,.14],tier:[1,.83,.72],missing:[.5,0,0],last:[120,60,30],thin:.4,mass:{attack:[1.8,2,2.2],ultimate:[.7,.8,.9]}};
 // A tier change is less certain than another run on the same tier. Factors on the wave, from own pairs of runs.
 const SAME={farm:[.95,1.01,1.07],defense:[.95,1.1,1.25],utility:[.92,1.05,1.25],attack:[.95,1.1,1.3],ultimate:[.95,1.1,1.3]},OTHER={farm:[.92,.98,1.05],defense:[.8,1,1.2],utility:[.85,1.05,1.3],attack:[.9,1.12,1.35],ultimate:[.9,1.12,1.35]};
 const RAMP=.33,PAUSE={farm:[.95,1,1.03],other:[.9,.95,1]},AGE=.01;
@@ -32,10 +33,10 @@ function fromRun(run,{area,tier,at}){
  return {low:wave*f[0]*far[0],mid:wave*f[1]*far[1],high:wave*f[2]*age*far[2]};
 }
 const level=(w,i)=>M.strength('attack',w*.72)-RULE.drift[i]*w/1000;
-// Checkpoint {wave,attack,regen,pool,eased,boosted}: log2 of what the tower survives at a wave over what hits it, 0 = low, 1 = middle, 2 = high.
+// Checkpoint {wave,attack,regen,pool,eased,boosted,dome}: log2 of what the tower survives at a wave over what hits it, 0 = low, 1 = middle, 2 = high.
 // pool: current HP of wall and tower together, spent over RULE.last seconds on top of the regen. Without it only regen counts.
 function spare(p,{shift=0,wall=1,area='attack',open=true},i){
- const attack=log2(p.attack)+(p.eased?0:log2(RULE.eased))+shift,regen=p.regen*(p.boosted?1:RULE.boosted)*wall,pool=(p.pool||0)*(p.boosted?1:RULE.thin)/RULE.last[i];
+ const attack=log2(p.attack)+(p.eased?0:log2(RULE.eased))+shift+(p.dome&&area==='attack'?log2(RULE.dome):0),regen=p.regen*(p.boosted?1:RULE.boosted)*wall,pool=(p.pool||0)*(p.boosted?1:RULE.thin)/RULE.last[i];
  const lost=open?(p.eased?0:RULE.missing[i])+(p.boosted?0:RULE.missing[i]):0;
  return w=>log2((regen*(w/p.wave)**RULE.grow[i]+pool*(w/p.wave)**RULE.mass[area][i])/RULE.defense)-attack-(level(w,i)-level(p.wave,i))-log2(RULE.hits[i])-lost;
 }
@@ -57,10 +58,10 @@ function forecast(run,{runs=[],tracks=[],wall=1}={},at=Infinity){
  if(live){span=spanOf(i=>breakWave(live,{wall,area:run.area},i));source={kind:'live',wave:live.wave};}
  else{
   const track=SURVIVAL.includes(run.area)&&inTable(run.tier)&&lastTrack(tracks.filter(t=>t.id!==run.id),q);
-  // The enemy of another tier is the same curve, shifted by a fixed number of doublings.
-  if(track){const shift=M.TIERS[run.tier].attack-M.TIERS[track.tier].attack,p=track.point;span=spanOf(i=>breakWave(p,{shift:shift/(shift<0?RULE.tier[i]**2:1),wall,area:run.area},i));
+  // The Dome is a random perk, so only the high end counts on it. The enemy of another tier is the same curve, shifted by a fixed number of doublings.
+  if(track){const shift=M.TIERS[run.tier].attack-M.TIERS[track.tier].attack,p=track.point,on=i=>({...p,dome:i===2});span=spanOf(i=>breakWave(on(i),{shift:shift/(shift<0?RULE.tier[i]**2:1),wall,area:run.area},i));
    // A harder tier can break before the checkpoint, so walk back along the same curve.
-   if(span.low<=p.wave)span=spanOf(i=>back(p,{shift:shift*(shift<0?1/RULE.tier[i]:RULE.tier[i]),wall,area:run.area},i));
+   if(span.low<=p.wave)span=spanOf(i=>back(on(i),{shift:shift*(shift<0?1/RULE.tier[i]:RULE.tier[i]),wall,area:run.area},i));
    source={kind:'track',tier:track.tier};}
   else if(base){span=fromRun(base,q);source={kind:'run',tier:base.tier,wave:base.wave,same:base.tier===run.tier};}
  }

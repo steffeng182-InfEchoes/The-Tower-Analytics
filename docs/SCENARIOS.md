@@ -1,4 +1,4 @@
-# Szenarien (Alpha 0.23.1)
+# Szenarien (Alpha 0.23.2)
 
 Die Seite „Szenarien“ im Bereich [Prognose](FORECAST.md) rechnet hoch, wie sich Labs, Stones, Coins oder ein anderes Tier auf Cells/h, Coins/h, Turnier und alle vier Dissonance-Arten auswirken. Es ist eine Hochrechnung mit Spannen, keine Vorhersage.
 
