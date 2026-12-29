@@ -21,6 +21,9 @@ test('a checkpoint sharpens the span: stronger enemy ends earlier, stronger rege
  const open=at(2e10,1e12,{eased:false});assert.ok(open.high-open.low>mid.high-mid.low);
  // Regen x8 taken or not describes the same tower.
  assert.ok(Math.abs(at(2e10,1e12/F.RULE.boosted,{boosted:false}).mid-mid.mid)<1);
+ // HP carries a run further, but counts less once Regen x8 cut it.
+ const hp=(pool,extra)=>at(2e10,1e12,{pool,...extra});ordered(hp(2e13));assert.ok(hp(2e13).mid>mid.mid&&hp(6e13).mid>hp(2e13).mid);
+ const thick=at(2e10,1e12/F.RULE.boosted,{boosted:false,pool:2e13});assert.ok(thick.mid<hp(2e13).mid&&thick.mid>mid.mid);
  // Already broken: never below the wave that was reached.
  assert.equal(at(1e15,1e9).low,1600);
 });
@@ -44,7 +47,7 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'fore-')),reportsDir=path.join(r
 const real=Date.now(),doc=()=>({title:'Prognose',kind:'forecast',updatedAt:'2026-01-02',sections:[{title:'Info',text:'x'}],model:{wall:1,night:'20:30',tracks:[{id:'live',area:'attack',tier:10,start:iso(real-3*HOUR),said:{low:3000,mid:4000,high:5000},points:[{time:iso(real-HOUR),wave:1000,attack:5e9,regen:1e12,eased:true,boosted:true}]}],tests:[{id:'card',title:'Neue Card <b>',since:iso(real-30*HOUR),area:'farm',tier:8}]}});
 test('publishing rejects broken checkpoints and tests',()=>{
  const bad=(change,message)=>{const d=doc();change(d.model);assert.throws(()=>publishStand({prognose:d},{dir,reportsDir}),message);};
- bad(m=>{m.tracks[0].points[0].regen=undefined;delete m.tracks[0].points[0].regen;},/Zwischenstand/);bad(m=>{m.tracks[0].start='2026-01-02T08:00';},/Zeitzone/);bad(m=>{m.tests[0].id='live';},/doppelt/);bad(m=>{m.tests[0].area='tournament';},/Typ/);bad(m=>{delete m.night;},/night/);
+ bad(m=>{m.tracks[0].points[0].regen=undefined;delete m.tracks[0].points[0].regen;},/Zwischenstand/);bad(m=>{m.tracks[0].points[0].pool=-1;},/Zwischenstand/);bad(m=>{m.tracks[0].start='2026-01-02T08:00';},/Zeitzone/);bad(m=>{m.tests[0].id='live';},/doppelt/);bad(m=>{m.tests[0].area='tournament';},/Typ/);bad(m=>{delete m.night;},/night/);
 });
 const waitFor=async fn=>{for(let i=0;i<200;i++){if(await fn())return;await new Promise(r=>setTimeout(r,5));}throw Error('UI condition timed out');};
 test('the forecast area plans, takes checkpoints, and compares with reports and tests',async()=>{
@@ -61,7 +64,7 @@ test('the forecast area plans, takes checkpoints, and compares with reports and 
   assert.match(text(),/T10 Attack läuft seit/);assert.match(text(),/aus deinem Zwischenstand bei W1000/);assert.match(text(),/Vor dem Start: W3000 bis W5000/);assert.match(text(),/T8 Farm/);assert.match(text(),/Rückrechnung: \d von 2 getroffen/);
   $('#point-wave').value='900';$('[data-point]').click();assert.match(text(),/war schon weiter/);
   $('#point-wave').value='1500';$('#point-attack').value='12,5 B';$('#point-regen').value='';$('[data-point]').click();assert.match(text(),/brauchen beide/);assert.equal($('#point-wave').value,'1500');
-  $('#point-regen').value='1.6 T';$('[data-point]').click();assert.match(text(),/bei W1500/);const saved=JSON.parse(w.localStorage.getItem('tower-forecast'));assert.equal(saved.runs[0].points[0].attack,12.5e9);assert.ok(saved.runs[0].points[0].said.mid>1500);
+  $('#point-regen').value='1.6 T';$('#point-wall').value='x';$('[data-point]').click();assert.match(text(),/bleiben leer/);$('#point-wall').value='6 T';$('#point-tower').value='9,5 T';$('[data-point]').click();assert.match(text(),/bei W1500/);const saved=JSON.parse(w.localStorage.getItem('tower-forecast'));assert.equal(saved.runs[0].points[0].attack,12.5e9);assert.equal(saved.runs[0].points[0].pool,15.5e12);assert.ok(saved.runs[0].points[0].said.mid>1500);
   w.confirm=()=>true;$('[data-drop-run]').click();assert.doesNotMatch(text(),/läuft seit/);
   const pick=(s,v)=>{$(s).value=v;$(s).onchange();};pick('#plan-area','farm');pick('#plan-tier','8');assert.match(text(),/aus deinem letzten Run auf T8 \(W7000\)/);$('[data-start]').click();assert.match(text(),/T8 Farm läuft seit/);assert.equal(w.document.querySelector('#point-attack'),null);
   w.document.querySelector('#view [data-tab="tests"]').click();assert.match(text(),/Neue Card <b>/);assert.match(text(),/Waves \+16 %/);assert.match(text(),/2 Runs vorher, 1 nachher, noch wenig Daten/);

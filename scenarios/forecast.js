@@ -4,11 +4,12 @@
 'use strict';
 const M=root.TowerScenarioModel||(typeof require==='function'?require('./model.js'):null),HOUR=3600000,DAY=24*HOUR,log2=Math.log2;
 const AREAS=['farm','attack','ultimate','defense','utility'];
-// Attack and UW runs end when wall regen no longer covers the hits, so enemy attack and Health Regen of a checkpoint say how far it goes.
+// Attack and UW runs end when wall regen and HP no longer cover the hits, so enemy attack, Health Regen and HP of a checkpoint say how far it goes.
 const SURVIVAL=['attack','ultimate'];
 // eased: the Enemy Damage perk. boosted: the Health Regen x8 perk. defense: share of damage left at the 98 % cap.
-// hits: full hits per second the wall regen still covers when a run breaks. grow: regen follows the wave with this power.
-const RULE={eased:.45,boosted:8.8,defense:.02,hits:[22,14,7],grow:[.9,1,1.1],drift:[.3,.22,.14],tier:[1,.83,.72],missing:[.5,0,0]};
+// hits: full hits per second still covered when a run breaks. grow, mass: regen and HP follow the wave with this power (HP grows slower without Death Wave).
+// last: seconds over which the HP is spent. thin: share of HP left after taking Regen x8.
+const RULE={eased:.45,boosted:8.8,defense:.02,hits:[22,14,7],grow:[.9,1,1.1],drift:[.3,.22,.14],tier:[1,.83,.72],missing:[.5,0,0],last:[120,60,30],thin:.4,mass:{attack:[1.8,2,2.2],ultimate:[.7,.8,.9]}};
 // A tier change is less certain than another run on the same tier. Factors on the wave, from own pairs of runs.
 const SAME={farm:[.95,1.01,1.07],defense:[.95,1.1,1.25],utility:[.92,1.05,1.25],attack:[.95,1.1,1.3],ultimate:[.95,1.1,1.3]},OTHER={farm:[.92,.98,1.05],defense:[.8,1,1.2],utility:[.85,1.05,1.3],attack:[.9,1.12,1.35],ultimate:[.9,1.12,1.35]};
 const RAMP=.33,PAUSE={farm:[.95,1,1.03],other:[.9,.95,1]},AGE=.01;
@@ -31,12 +32,15 @@ function fromRun(run,{area,tier,at}){
  return {low:wave*f[0]*far[0],mid:wave*f[1]*far[1],high:wave*f[2]*age*far[2]};
 }
 const level=(w,i)=>M.strength('attack',w*.72)-RULE.drift[i]*w/1000;
-// Checkpoint {wave,attack,regen,eased,boosted}: the wave where regen no longer covers the hits, 0 = low, 1 = middle, 2 = high.
-function breakWave(p,{shift=0,wall=1},i){
- const attack=log2(p.attack)+(p.eased?0:log2(RULE.eased))+shift*RULE.tier[i],regen=log2(p.regen*(p.boosted?1:RULE.boosted)*wall/RULE.defense);
- const spare=w=>regen+RULE.grow[i]*log2(w/p.wave)-attack-(level(w,i)-level(p.wave,i))-log2(RULE.hits[i])-(p.eased?0:RULE.missing[i])-(p.boosted?0:RULE.missing[i]);
- let lo=p.wave,hi=30000;if(spare(lo)<=0)return p.wave;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(spare(m)>0)lo=m;else hi=m;}return lo;
+// Checkpoint {wave,attack,regen,pool,eased,boosted}: log2 of what the tower survives at a wave over what hits it, 0 = low, 1 = middle, 2 = high.
+// pool: current HP of wall and tower together, spent over RULE.last seconds on top of the regen. Without it only regen counts.
+function spare(p,{shift=0,wall=1,area='attack',open=true},i){
+ const attack=log2(p.attack)+(p.eased?0:log2(RULE.eased))+shift,regen=p.regen*(p.boosted?1:RULE.boosted)*wall,pool=(p.pool||0)*(p.boosted?1:RULE.thin)/RULE.last[i];
+ const lost=open?(p.eased?0:RULE.missing[i])+(p.boosted?0:RULE.missing[i]):0;
+ return w=>log2((regen*(w/p.wave)**RULE.grow[i]+pool*(w/p.wave)**RULE.mass[area][i])/RULE.defense)-attack-(level(w,i)-level(p.wave,i))-log2(RULE.hits[i])-lost;
 }
+function solve(left,lo){let hi=30000;if(left(lo)<=0)return lo;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(left(m)>0)lo=m;else hi=m;}return lo;}
+const breakWave=(p,q,i)=>solve(spare(p,{...q,shift:(q.shift||0)*RULE.tier[i]},i),p.wave);
 const usable=p=>p&&p.wave>0&&p.attack>0&&p.regen>0;
 // tracks: finished or running runs with checkpoints, newest first.
 function lastTrack(tracks,{area,at}){return tracks.filter(t=>t.area===area&&t.start<at&&inTable(t.tier)).sort((a,b)=>b.start-a.start).map(t=>({...t,point:[...t.points].reverse().find(p=>usable(p)&&p.time<at)})).find(t=>t.point)||null;}
@@ -50,13 +54,13 @@ function forecast(run,{runs=[],tracks=[],wall=1}={},at=Infinity){
  const now=run.points?.filter(p=>p.time<=at).sort((a,b)=>a.time-b.time)||[],last=now.at(-1),q={area:run.area,tier:run.tier,at:run.start},base=basis(runs,q);
  let span=null,source=null;
  const live=SURVIVAL.includes(run.area)&&[...now].reverse().find(usable);
- if(live){span=spanOf(i=>breakWave(live,{wall},i));source={kind:'live',wave:live.wave};}
+ if(live){span=spanOf(i=>breakWave(live,{wall,area:run.area},i));source={kind:'live',wave:live.wave};}
  else{
   const track=SURVIVAL.includes(run.area)&&inTable(run.tier)&&lastTrack(tracks.filter(t=>t.id!==run.id),q);
   // The enemy of another tier is the same curve, shifted by a fixed number of doublings.
-  if(track){const shift=M.TIERS[run.tier].attack-M.TIERS[track.tier].attack,p=track.point;span=spanOf(i=>breakWave({...p,wave:p.wave},{shift:shift/(shift<0?RULE.tier[i]**2:1),wall},i));
+  if(track){const shift=M.TIERS[run.tier].attack-M.TIERS[track.tier].attack,p=track.point;span=spanOf(i=>breakWave(p,{shift:shift/(shift<0?RULE.tier[i]**2:1),wall,area:run.area},i));
    // A harder tier can break before the checkpoint, so walk back along the same curve.
-   if(span.low<=p.wave)span=spanOf(i=>back(p,shift*(shift<0?1/RULE.tier[i]:RULE.tier[i]),wall,i));
+   if(span.low<=p.wave)span=spanOf(i=>back(p,{shift:shift*(shift<0?1/RULE.tier[i]:RULE.tier[i]),wall,area:run.area},i));
    source={kind:'track',tier:track.tier};}
   else if(base){span=fromRun(base,q);source={kind:'run',tier:base.tier,wave:base.wave,same:base.tier===run.tier};}
  }
@@ -67,10 +71,7 @@ function forecast(run,{runs=[],tracks=[],wall=1}={},at=Infinity){
  const clock=wave=>[2,1,0].map(i=>from.time+(Math.max(0,wave-from.wave)/(v*(PAUSE[run.area]||PAUSE.other)[i])+(last?0:RAMP))*HOUR);
  return {...span,source,pace:v,clock,passed:last?.wave||0,end:{early:clock(span.low)[0],mid:clock(span.mid)[1],late:clock(span.high)[2]}};
 }
-function back(p,shift,wall,i){
- const cover=w=>log2(p.regen*(p.boosted?1:RULE.boosted)*wall/RULE.defense)+RULE.grow[i]*log2(w/p.wave)-log2(p.attack)-(p.eased?0:log2(RULE.eased))-shift-(level(w,i)-level(p.wave,i))-log2(RULE.hits[i]);
- let lo=300,hi=30000;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(cover(m)>0)lo=m;else hi=m;}return lo;
-}
+const back=(p,q,i)=>solve(spare(p,{...q,open:false},i),300);
 const chance=(f,wave)=>wave<=f.passed?'erreicht':wave<=f.low?'sehr wahrscheinlich':wave<=f.mid?'wahrscheinlich':wave<=f.high?'möglich':'unwahrscheinlich';
 // The report that belongs to a started run: same tier and type, ended after the start.
 function report(run,runs){return runs.filter(r=>r.area===run.area&&r.tier===run.tier&&r.end>run.start+HOUR/6&&r.end-r.hours*HOUR<run.start+1.5*HOUR&&r.end<run.start+20*HOUR).sort((a,b)=>a.end-b.end)[0]||null;}

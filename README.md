@@ -1,4 +1,4 @@
-## Alpha 0.23.0 · Run-Prognose und Tests
+## Alpha 0.23.1 · Run-Prognose und Tests
 
 Neuer Bereich „Prognose“: erwartete Wave als Spanne, Uhrzeiten und Platz bis zum Nachtrun, Nachschärfen mit einem Zwischenstand und Vergleich nach dem Report. „Tests“ zeigt, was eine Änderung gebracht hat. Die Szenarien sind jetzt eine Seite darin und sagen in einem Satz, was Defense und Utility gewinnen. [Rechnung, Grenzen, Format](docs/FORECAST.md).
 
